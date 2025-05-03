@@ -129,28 +129,21 @@ export function useChat({
       });
       
       // Make the API call
-      const response = await apiRequest('/api/chat', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messages: apiMessages,
-          model: 'llama-3.1-sonar-small-128k-online',
-          stream: false,
-        }),
-        signal: abortControllerRef.current.signal,
-      });
+      const response = await apiRequest('POST', '/api/chat', {
+        messages: apiMessages,
+        model: 'llama-3.1-sonar-small-128k-online',
+        stream: false,
+      }, abortControllerRef.current.signal);
       
       // Handle the response
-      if (response && response.choices && response.choices.length > 0) {
+      if (response && 'choices' in response && response.choices && response.choices.length > 0) {
         const assistantMessage = response.choices[0].message;
         
         if (assistantMessage && assistantMessage.content) {
           const newMessage: ChatMessage = {
             role: 'assistant',
             content: assistantMessage.content,
-            id: response.id,
+            id: response.id ? String(response.id) : undefined,
           };
           
           append(newMessage);
@@ -161,11 +154,12 @@ export function useChat({
         console.error('Invalid response format:', response);
         setError('Unexpected response from the server');
       }
-    } catch (err) {
-      if (err.name !== 'AbortError') {
-        console.error('Error sending message:', err);
-        setError(err.message || 'Failed to send message');
-        onError?.(err);
+    } catch (err: unknown) {
+      const error = err as Error;
+      if (error.name !== 'AbortError') {
+        console.error('Error sending message:', error);
+        setError(error.message || 'Failed to send message');
+        onError?.(error);
       }
     } finally {
       setIsLoading(false);
