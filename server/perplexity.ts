@@ -1,21 +1,8 @@
 import { Request, Response } from 'express';
-import fetch, { Response as FetchResponse } from 'node-fetch';
+import fetch from 'node-fetch';
 
 const PERPLEXITY_API_KEY = process.env.PERPLEXITY_API_KEY;
 const API_URL = 'https://api.perplexity.ai/chat/completions';
-
-// Add ReadableStream.getReader() support for TypeScript
-declare global {
-  interface ReadableStream {
-    getReader(): {
-      read(): Promise<{
-        done: boolean;
-        value: Uint8Array;
-      }>;
-      releaseLock(): void;
-    };
-  }
-}
 
 // System prompt for legal assistant specializing in traffic accidents
 const BASE_SYSTEM_PROMPT = `You are the legal assistant for UnfallRescue, a platform that helps users assess and process traffic accident claims. Your name is UnfallRescue Assistant.

@@ -94,16 +94,6 @@ export function useChat({
     await submitMessage(userMessage.content, truncatedMessages);
   }, [messages]);
   
-  interface PerplexityResponse {
-    id: string;
-    choices: Array<{
-      message: {
-        role: ChatRole;
-        content: string;
-      }
-    }>;
-  }
-
   const submitMessage = useCallback(async (
     userInput: string,
     currentMessages: ChatMessage[] = messages
@@ -139,10 +129,17 @@ export function useChat({
       });
       
       // Make the API call
-      const response = await apiRequest<PerplexityResponse>('POST', '/api/chat', {
-        messages: apiMessages,
-        model: 'llama-3.1-sonar-small-128k-online',
-        stream: false,
+      const response = await apiRequest('/api/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messages: apiMessages,
+          model: 'llama-3.1-sonar-small-128k-online',
+          stream: false,
+        }),
+        signal: abortControllerRef.current.signal,
       });
       
       // Handle the response
@@ -164,12 +161,11 @@ export function useChat({
         console.error('Invalid response format:', response);
         setError('Unexpected response from the server');
       }
-    } catch (err: unknown) {
-      const error = err as Error;
-      if (error.name !== 'AbortError') {
-        console.error('Error sending message:', error);
-        setError(error.message || 'Failed to send message');
-        onError?.(error);
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        console.error('Error sending message:', err);
+        setError(err.message || 'Failed to send message');
+        onError?.(err);
       }
     } finally {
       setIsLoading(false);
