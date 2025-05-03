@@ -1,0 +1,212 @@
+import { useState, useRef, useCallback, useEffect } from 'react';
+import { apiRequest } from '@/lib/queryClient';
+
+export type ChatRole = 'user' | 'assistant' | 'system';
+
+export interface ChatMessage {
+  role: ChatRole;
+  content: string;
+  id?: string;
+}
+
+export interface ChatState {
+  messages: ChatMessage[];
+  isLoading: boolean;
+  error: string | null;
+  append: (message: ChatMessage | ChatMessage[]) => void;
+  reload: () => void;
+  stop: () => void;
+  setMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
+  input: string;
+  setInput: React.Dispatch<React.SetStateAction<string>>;
+  handleInputChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  handleSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
+  isGenerating: boolean;
+  extractedData: Record<string, any> | null;
+  setExtractedData: React.Dispatch<React.SetStateAction<Record<string, any> | null>>;
+}
+
+export function useChat({
+  initialMessages = [],
+  initialInput = '',
+  onResponse,
+  onFinish,
+  onError,
+}: {
+  initialMessages?: ChatMessage[];
+  initialInput?: string;
+  onResponse?: (message: ChatMessage) => void;
+  onFinish?: (message: ChatMessage) => void;
+  onError?: (error: Error) => void;
+} = {}): ChatState {
+  const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
+  const [input, setInput] = useState(initialInput);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [extractedData, setExtractedData] = useState<Record<string, any> | null>(null);
+  
+  const abortControllerRef = useRef<AbortController | null>(null);
+  
+  // Clean up abort controller on unmount
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
+  
+  const append = useCallback((message: ChatMessage | ChatMessage[]) => {
+    setMessages(prev => [
+      ...prev,
+      ...(Array.isArray(message) ? message : [message])
+    ]);
+  }, []);
+  
+  const stop = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    setIsGenerating(false);
+    setIsLoading(false);
+  }, []);
+  
+  const reload = useCallback(async () => {
+    if (messages.length === 0) return;
+    
+    // Find the last user message
+    const lastUserMessageIndex = [...messages].reverse().findIndex(m => m.role === 'user');
+    if (lastUserMessageIndex === -1) return;
+    
+    const userMessage = messages[messages.length - 1 - lastUserMessageIndex];
+    
+    // Get the messages up to the last user message
+    const historyMessages = messages.slice(0, messages.length - lastUserMessageIndex);
+    
+    // Remove the last assistant message if it exists
+    const truncatedMessages = historyMessages.filter((_, i) => 
+      i !== historyMessages.length - 1 || historyMessages[historyMessages.length - 1].role !== 'assistant'
+    );
+    
+    setMessages(truncatedMessages);
+    await submitMessage(userMessage.content, truncatedMessages);
+  }, [messages]);
+  
+  const submitMessage = useCallback(async (
+    userInput: string,
+    currentMessages: ChatMessage[] = messages
+  ) => {
+    if (!userInput.trim()) return;
+    
+    // Create a new abort controller for this request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    abortControllerRef.current = new AbortController();
+    
+    setIsLoading(true);
+    setIsGenerating(true);
+    setError(null);
+    
+    try {
+      // Prepare messages for the API
+      const apiMessages = [...currentMessages];
+      
+      // Ensure the first message is a system message
+      if (apiMessages.length === 0 || apiMessages[0].role !== 'system') {
+        apiMessages.unshift({
+          role: 'system',
+          content: 'You are a helpful assistant for UnfallRescue, specializing in traffic accident claims in Germany.',
+        });
+      }
+      
+      // Add the user message
+      apiMessages.push({
+        role: 'user',
+        content: userInput,
+      });
+      
+      // Make the API call
+      const response = await apiRequest('/api/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messages: apiMessages,
+          model: 'llama-3.1-sonar-small-128k-online',
+          stream: false,
+        }),
+        signal: abortControllerRef.current.signal,
+      });
+      
+      // Handle the response
+      if (response && response.choices && response.choices.length > 0) {
+        const assistantMessage = response.choices[0].message;
+        
+        if (assistantMessage && assistantMessage.content) {
+          const newMessage: ChatMessage = {
+            role: 'assistant',
+            content: assistantMessage.content,
+            id: response.id,
+          };
+          
+          append(newMessage);
+          onResponse?.(newMessage);
+          onFinish?.(newMessage);
+        }
+      } else {
+        console.error('Invalid response format:', response);
+        setError('Unexpected response from the server');
+      }
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        console.error('Error sending message:', err);
+        setError(err.message || 'Failed to send message');
+        onError?.(err);
+      }
+    } finally {
+      setIsLoading(false);
+      setIsGenerating(false);
+      abortControllerRef.current = null;
+    }
+  }, [messages, append, onResponse, onFinish, onError]);
+  
+  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setInput(e.target.value);
+  }, []);
+  
+  const handleSubmit = useCallback((e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!input.trim() || isLoading) return;
+    
+    const userMessage: ChatMessage = {
+      role: 'user',
+      content: input,
+    };
+    
+    append(userMessage);
+    setInput('');
+    
+    submitMessage(userMessage.content);
+  }, [input, isLoading, append, submitMessage]);
+  
+  return {
+    messages,
+    isLoading,
+    error,
+    append,
+    reload,
+    stop,
+    setMessages,
+    input,
+    setInput,
+    handleInputChange,
+    handleSubmit,
+    isGenerating,
+    extractedData,
+    setExtractedData,
+  };
+}

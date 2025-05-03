@@ -5,6 +5,7 @@ import { insertClaimSchema } from "@shared/schema";
 import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
 import { generateCaseId } from "../client/src/lib/utils";
+import { completeChatWithPerplexity } from "./perplexity";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // API routes
@@ -129,6 +130,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(updatedClaim);
     } catch (error) {
       res.status(500).json({ error: "Interner Serverfehler" });
+    }
+  });
+
+  // RAG Chatbot API endpoint
+  app.post("/api/chat", completeChatWithPerplexity);
+  
+  // Create claim from chat conversation
+  app.post("/api/chat/create-claim", async (req, res) => {
+    try {
+      const { conversation, extractedData } = req.body;
+      
+      if (!extractedData) {
+        return res.status(400).json({ error: "Keine extrahierten Daten vorhanden" });
+      }
+      
+      // Generate evaluation result based on conversation and extracted data
+      const evaluationResult = {
+        success: true,
+        eligibility: extractedData.eligibility || "Gute Aussichten auf Erfolg",
+        possibleClaims: extractedData.possibleClaims || [
+          "Reparaturkosten für Ihr Fahrzeug",
+          "Wertminderung des Fahrzeugs",
+          "Nutzungsausfall oder Mietwagen",
+          extractedData.injuries ? "Schmerzensgeld für Ihre Verletzungen" : "Unfallbedingter Sachschaden"
+        ],
+        assessment: extractedData.assessment || "Basierend auf Ihrer Beschreibung der Unfallumstände haben Sie gute Chancen auf eine erfolgreiche Schadensregulierung.",
+        nextSteps: extractedData.nextSteps || "Für eine vollständige Bearbeitung Ihres Falls empfehlen wir die Kontaktaufnahme mit einem Fachanwalt für Verkehrsrecht."
+      };
+      
+      // Generate case number
+      const caseNumber = generateCaseId();
+      
+      // Create initial events
+      const events = [
+        {
+          title: "Fall erstellt",
+          date: new Date().toISOString(),
+          description: "Sie haben Ihren Unfall mit dem UnfallRescue Assistenten besprochen und eine Erstbewertung erhalten."
+        }
+      ];
+      
+      // Create the claim with data extracted from conversation
+      const claim = await storage.createClaim({
+        ...extractedData,
+        caseNumber,
+        evaluationResult,
+        events,
+        chatHistory: conversation
+      });
+      
+      res.status(201).json(claim);
+    } catch (error) {
+      console.error("Error creating claim from chat:", error);
+      res.status(500).json({ error: "Interner Serverfehler beim Erstellen des Falls" });
     }
   });
 
