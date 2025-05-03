@@ -139,21 +139,52 @@ export default function ClaimWizard() {
       }
     ],
     onFinish: (message) => {
-      // Simple rule-based extraction to trigger the "create claim" button
+      // Check for messages that indicate completion of information gathering
       if (message.content.includes('basierend auf Ihrer Beschreibung') || 
           message.content.includes('meine Einschätzung') ||
-          message.content.includes('rechtliche Bewertung')) {
+          message.content.includes('rechtliche Bewertung') ||
+          message.content.includes('Erfolgsaussichten') ||
+          message.content.includes('vorläufige Bewertung')) {
         
-        // Here we would ideally use the LLM to extract structured data
-        // This is a simplified version
-        const extractedData = {
-          accidentDescription: chat.messages.find(m => m.role === 'user')?.content || '',
-          accidentDate: new Date().toISOString().split('T')[0], // Just as placeholder
-          dataConsent: true,
-          // Other fields would be extracted from the conversation
-        };
+        // When using OpenAI, we'll extract data on the server side
+        // Here we just trigger the UI to show extraction in progress
+        toast({
+          title: "Analyse läuft...",
+          description: "Die KI analysiert Ihre Unfalldaten.",
+        });
         
-        chat.setExtractedData(extractedData);
+        // Get conversation data and send to server for extraction
+        const conversation = chat.messages;
+        
+        // Make API request to extract data
+        apiRequest('POST', '/api/chat/extract-data', { conversation })
+          .then((extractedData) => {
+            if (extractedData) {
+              chat.setExtractedData(extractedData);
+              toast({
+                title: "Analyse abgeschlossen",
+                description: "Ihre Unfalldaten wurden erfolgreich analysiert.",
+              });
+            }
+          })
+          .catch((error) => {
+            console.error('Failed to extract data:', error);
+            
+            // Fallback: Create a basic structure with info we know is in the conversation
+            const basicExtractedData = {
+              accidentDescription: chat.messages.find(m => m.role === 'user')?.content || '',
+              accidentDate: new Date().toISOString().split('T')[0],
+              dataConsent: true,
+            };
+            
+            chat.setExtractedData(basicExtractedData);
+            
+            toast({
+              title: "Einfache Analyse durchgeführt",
+              description: "Die vollständige Analyse konnte nicht durchgeführt werden.",
+              variant: "destructive",
+            });
+          });
       }
     }
   });

@@ -139,6 +139,38 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
           <p className="text-sm text-slate-600 mb-4">
             Basierend auf Ihrer Beschreibung haben wir folgende Einschätzung:
           </p>
+          
+          <div className="mb-4 bg-white p-3 rounded-md border text-sm">
+            <div className="grid grid-cols-2 gap-2 mb-2">
+              <div>
+                <div className="text-xs text-slate-500">Unfalldatum</div>
+                <div>{extractedData.accidentDate || 'Nicht angegeben'}</div>
+              </div>
+              <div>
+                <div className="text-xs text-slate-500">Unfallort</div>
+                <div>{extractedData.accidentLocation || 'Nicht angegeben'}</div>
+              </div>
+            </div>
+            
+            {extractedData.eligibility && (
+              <div className="mt-2">
+                <div className="text-xs text-slate-500">Erfolgsaussichten</div>
+                <div className="font-medium text-primary">{extractedData.eligibility}</div>
+              </div>
+            )}
+            
+            {extractedData.possibleClaims && extractedData.possibleClaims.length > 0 && (
+              <div className="mt-2">
+                <div className="text-xs text-slate-500">Mögliche Ansprüche</div>
+                <ul className="list-disc list-inside">
+                  {extractedData.possibleClaims.map((claim: string, i: number) => (
+                    <li key={i} className="text-sm">{claim}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+          
           <Button
             onClick={handleCreateClaim}
             className="w-full"
@@ -153,7 +185,7 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
       <div className="p-4 bg-white border-t">
         <ChatInput chat={chat} />
         <p className="mt-2 text-xs text-center text-slate-500">
-          Der UnfallRescue Assistant nutzt Perplexity-Technologie. Das Speichern der Chatverläufe ist nur für Premium-Nutzer verfügbar.
+          Der UnfallRescue Assistant nutzt moderne KI-Technologie. Das Speichern der Chatverläufe ist nur für Premium-Nutzer verfügbar.
         </p>
       </div>
     </div>

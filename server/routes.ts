@@ -144,6 +144,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Extract data from chat conversation
+  app.post("/api/chat/extract-data", async (req, res) => {
+    try {
+      const { conversation } = req.body;
+      
+      if (!conversation || !Array.isArray(conversation)) {
+        return res.status(400).json({ error: "Keine gültige Konversation gefunden" });
+      }
+      
+      // Use OpenAI to extract data if available
+      if (process.env.OPENAI_API_KEY) {
+        const { extractDataFromConversation } = require('./openai');
+        const extractedData = await extractDataFromConversation(conversation);
+        
+        if (extractedData) {
+          return res.json(extractedData);
+        }
+      }
+      
+      // Fallback: Simple extraction based on conversation
+      const userMessages = conversation.filter(message => message.role === 'user');
+      const firstUserMessage = userMessages[0]?.content || '';
+      
+      // Basic fallback extraction
+      const fallbackData = {
+        accidentDescription: firstUserMessage,
+        accidentDate: new Date().toISOString().split('T')[0],
+        dataConsent: true,
+      };
+      
+      res.json(fallbackData);
+    } catch (error) {
+      console.error('Error extracting data from conversation:', error);
+      res.status(500).json({ error: "Fehler bei der Datenextraktion" });
+    }
+  });
+  
   // Create claim from chat conversation
   app.post("/api/chat/create-claim", async (req, res) => {
     try {

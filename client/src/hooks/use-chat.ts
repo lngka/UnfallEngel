@@ -131,7 +131,8 @@ export function useChat({
       // Make the API call
       const response = await apiRequest('POST', '/api/chat', {
         messages: apiMessages,
-        model: 'llama-3.1-sonar-small-128k-online',
+        // Will automatically use gpt-4o if OpenAI API is available 
+        // or fallback to Perplexity's llama model
         stream: false,
       });
       
