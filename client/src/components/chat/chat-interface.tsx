@@ -256,6 +256,90 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
                   legalSources={legalSources}
                 />
               ))}
+              
+              {/* Loading indicator for when waiting for a response */}
+              {isLoading && (
+                <motion.div
+                  className="py-6 px-6 flex items-start gap-4 md:gap-6 relative"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <div className="flex-shrink-0 h-8 w-8 sm:h-10 sm:w-10">
+                    <motion.div 
+                      className="h-8 w-8 sm:h-10 sm:w-10 bg-primary text-white rounded-full border border-primary flex items-center justify-center"
+                      animate={{ 
+                        scale: [1, 1.05, 1],
+                        boxShadow: [
+                          "0 0 0 0 rgba(59, 130, 246, 0.5)",
+                          "0 0 0 8px rgba(59, 130, 246, 0)",
+                          "0 0 0 0 rgba(59, 130, 246, 0)"
+                        ]
+                      }}
+                      transition={{ 
+                        duration: 2,
+                        repeat: Infinity,
+                        ease: "easeInOut" 
+                      }}
+                    >
+                      <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center text-xs font-semibold">U</div>
+                    </motion.div>
+                  </div>
+                  
+                  <div className="flex-1 space-y-2 overflow-hidden">
+                    <div className="flex items-center">
+                      <span className="font-medium">UnfallRescue Assistant</span>
+                      <span className="text-xs text-slate-500 ml-2">schreibt...</span>
+                    </div>
+                    
+                    <div className="flex items-center h-6">
+                      <motion.div 
+                        className="h-2 w-2 bg-primary/70 rounded-full mr-1"
+                        animate={{ 
+                          scale: [1, 1.2, 1],
+                          opacity: [0.5, 1, 0.5] 
+                        }}
+                        transition={{ 
+                          duration: 1.5, 
+                          repeat: Infinity,
+                          repeatType: "loop",
+                          ease: "easeInOut",
+                          delay: 0
+                        }}
+                      />
+                      <motion.div 
+                        className="h-2 w-2 bg-primary/70 rounded-full mr-1"
+                        animate={{ 
+                          scale: [1, 1.2, 1],
+                          opacity: [0.5, 1, 0.5] 
+                        }}
+                        transition={{ 
+                          duration: 1.5, 
+                          repeat: Infinity,
+                          repeatType: "loop",
+                          ease: "easeInOut",
+                          delay: 0.3
+                        }}
+                      />
+                      <motion.div 
+                        className="h-2 w-2 bg-primary/70 rounded-full"
+                        animate={{ 
+                          scale: [1, 1.2, 1],
+                          opacity: [0.5, 1, 0.5] 
+                        }}
+                        transition={{ 
+                          duration: 1.5, 
+                          repeat: Infinity,
+                          repeatType: "loop",
+                          ease: "easeInOut",
+                          delay: 0.6
+                        }}
+                      />
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+              
               <div ref={messagesEndRef} className="h-4" />
             </motion.div>
           )}

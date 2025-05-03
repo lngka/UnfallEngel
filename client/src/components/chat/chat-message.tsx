@@ -204,7 +204,7 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
           {isUser ? (
             <p className="whitespace-pre-wrap text-slate-700">{message.content}</p>
           ) : (
-            <div className="whitespace-pre-wrap break-words text-slate-700">
+            <div className="whitespace-pre-line break-words text-slate-700">
               <ReactMarkdown components={markdownComponents}>
                 {isLast && !isTypingComplete ? visibleContent : message.content}
               </ReactMarkdown>
@@ -264,10 +264,10 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
                     <TooltipTrigger asChild>
                       <Badge 
                         variant="outline"
-                        className="cursor-help bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200 text-xs py-1 px-2"
+                        className="cursor-pointer bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200 text-xs py-1 px-2 flex items-center transition-colors"
                       >
-                        <FileText className="h-3 w-3 mr-1.5" />
-                        {source.title.split(' - ')[0]}
+                        <FileText className="h-3 w-3 mr-1.5 flex-shrink-0" />
+                        <span className="truncate">{source.title.split(' - ')[0]}</span>
                       </Badge>
                     </TooltipTrigger>
                     <TooltipContent className="max-w-sm">
@@ -283,10 +283,10 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
                     <TooltipTrigger asChild>
                       <Badge 
                         variant="outline"
-                        className="cursor-help bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-200 text-xs py-1 px-2"
+                        className="cursor-pointer bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-200 text-xs py-1 px-2 flex items-center transition-colors"
                       >
-                        <BookOpenText className="h-3 w-3 mr-1.5" />
-                        {source.title.split(' (')[0]}
+                        <BookOpenText className="h-3 w-3 mr-1.5 flex-shrink-0" />
+                        <span className="truncate">{source.title.split(' (')[0]}</span>
                       </Badge>
                     </TooltipTrigger>
                     <TooltipContent className="max-w-sm">
@@ -299,10 +299,10 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
                 {(legalSources.cases.length > 3 || legalSources.bases.length > 2) && (
                   <Badge 
                     variant="outline" 
-                    className="bg-slate-50 text-slate-500 text-xs py-1 px-2"
+                    className="bg-slate-50 hover:bg-slate-100 text-slate-500 text-xs py-1 px-2 flex items-center transition-colors"
                   >
-                    <Info className="h-3 w-3 mr-1" />
-                    +{Math.max(0, (legalSources.cases.length - 3) + Math.max(0, legalSources.bases.length - 2))} weitere
+                    <Info className="h-3 w-3 mr-1.5 flex-shrink-0" />
+                    <span>+{Math.max(0, (legalSources.cases.length - 3) + Math.max(0, legalSources.bases.length - 2))} weitere</span>
                   </Badge>
                 )}
               </TooltipProvider>
