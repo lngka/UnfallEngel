@@ -2,19 +2,22 @@ import React, { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Copy, CheckIcon, User } from 'lucide-react';
-import { ChatMessage as ChatMessageType } from '@/hooks/use-chat';
+import { Copy, CheckIcon, User, BookOpenText, GavelIcon, FileText, Info } from 'lucide-react';
+import { ChatMessage as ChatMessageType, ChatMetadata, LegalSource } from '@/hooks/use-chat';
 import ReactMarkdown from 'react-markdown';
 import { motion } from 'framer-motion';
 import { formatDistanceToNow } from 'date-fns';
 import { de } from 'date-fns/locale';
+import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface ChatMessageProps {
   message: ChatMessageType;
   isLast?: boolean;
+  legalSources?: ChatMetadata | null;
 }
 
-export default function ChatMessage({ message, isLast }: ChatMessageProps) {
+export default function ChatMessage({ message, isLast, legalSources }: ChatMessageProps) {
   const [copied, setCopied] = useState(false);
   const isUser = message.role === 'user';
 
@@ -237,6 +240,74 @@ export default function ChatMessage({ message, isLast }: ChatMessageProps) {
               Gelesen
             </div>
           </div>
+        )}
+        
+        {/* Legal Sources Display (only show for assistant messages when typing is complete) */}
+        {!isUser && isTypingComplete && legalSources && 
+         (legalSources.cases.length > 0 || legalSources.bases.length > 0) && (
+          <motion.div 
+            className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.3, duration: 0.5 }}
+          >
+            <div className="flex flex-wrap gap-2 mt-1">
+              <div className="w-full flex items-center gap-1 text-xs text-slate-500 mb-2">
+                <BookOpenText className="h-3.5 w-3.5" />
+                <span>Relevante rechtliche Quellen:</span>
+              </div>
+              
+              <TooltipProvider>
+                {/* Legal Cases */}
+                {legalSources.cases.slice(0, 3).map((source, idx) => (
+                  <Tooltip key={`case-${idx}`}>
+                    <TooltipTrigger asChild>
+                      <Badge 
+                        variant="outline"
+                        className="cursor-help bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200 text-xs py-1 px-2"
+                      >
+                        <FileText className="h-3 w-3 mr-1.5" />
+                        {source.title.split(' - ')[0]}
+                      </Badge>
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-sm">
+                      <p className="font-semibold text-sm">{source.title}</p>
+                      {source.court && <p className="text-xs text-slate-500 mt-1">{source.court}</p>}
+                    </TooltipContent>
+                  </Tooltip>
+                ))}
+                
+                {/* Legal Bases */}
+                {legalSources.bases.slice(0, 2).map((source, idx) => (
+                  <Tooltip key={`base-${idx}`}>
+                    <TooltipTrigger asChild>
+                      <Badge 
+                        variant="outline"
+                        className="cursor-help bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-200 text-xs py-1 px-2"
+                      >
+                        <BookOpenText className="h-3 w-3 mr-1.5" />
+                        {source.title.split(' (')[0]}
+                      </Badge>
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-sm">
+                      <p className="font-semibold text-sm">{source.title}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                ))}
+                
+                {/* Show more badge if needed */}
+                {(legalSources.cases.length > 3 || legalSources.bases.length > 2) && (
+                  <Badge 
+                    variant="outline" 
+                    className="bg-slate-50 text-slate-500 text-xs py-1 px-2"
+                  >
+                    <Info className="h-3 w-3 mr-1" />
+                    +{Math.max(0, (legalSources.cases.length - 3) + Math.max(0, legalSources.bases.length - 2))} weitere
+                  </Badge>
+                )}
+              </TooltipProvider>
+            </div>
+          </motion.div>
         )}
       </div>
     </motion.div>

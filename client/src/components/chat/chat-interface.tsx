@@ -18,7 +18,8 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
     isLoading,
     reload,
     extractedData,
-    setExtractedData
+    setExtractedData,
+    legalSources
   } = chat;
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -252,6 +253,7 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
                   key={index}
                   message={message}
                   isLast={index === messages.filter(m => m.role !== 'system').length - 1}
+                  legalSources={legalSources}
                 />
               ))}
               <div ref={messagesEndRef} className="h-4" />
