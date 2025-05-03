@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 210 20% 98%;
+  --foreground: 215 25% 27%;
+  --muted: 210 20% 96%;
+  --muted-foreground: 215 16% 47%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 215 25% 27%;
+  --card: 0 0% 100%;
+  --card-foreground: 215 25% 27%;
+  --border: 214 32% 91%;
+  --input: 214 32% 91%;
+  --primary: 170 59% 24%;
+  --primary-foreground: 144 70% 96%;
+  --secondary: 199 89% 48%;
+  --secondary-foreground: 199 89% 98%;
+  --accent: 24 94% 50%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 210 20% 98%;
+  --ring: 170 59% 24%;
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: 222 47% 11%;
+  --foreground: 210 20% 98%;
+  --muted: 223 47% 20%;
+  --muted-foreground: 215 16% 74%;
+  --popover: 222 47% 11%;
+  --popover-foreground: 210 20% 98%;
+  --card: 222 47% 11%;
+  --card-foreground: 210 20% 98%;
+  --border: 215 28% 30%;
+  --input: 215 28% 30%;
+  --primary: 170 59% 24%;
+  --primary-foreground: 144 70% 96%;
+  --secondary: 199 89% 48%;
+  --secondary-foreground: 199 89% 98%;
+  --accent: 24 94% 50%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 62% 30%;
+  --destructive-foreground: 210 20% 98%;
+  --ring: 215 16% 65%;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.5s ease-in-out;
+}
+
+.stepper-item {
+  position: relative;
+}
+
+.stepper-item:not(:last-child):after {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: calc(50% + 20px);
+  width: calc(100% - 40px);
+  height: 2px;
+  background-color: hsl(var(--border));
+}
+
+.stepper-item.completed:not(:last-child):after {
+  background-color: hsl(var(--primary));
+}
