@@ -2,11 +2,15 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import WizardStepper from "@/components/wizard/wizard-stepper";
 import WizardForm from "@/components/wizard/wizard-form";
+import ChatInterface from "@/components/chat/chat-interface";
 import { evaluateClaim } from "@/lib/evaluation";
 import { Card, CardContent } from "@/components/ui/card";
 import { apiRequest } from "@/lib/queryClient";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
+import { useChat } from "@/hooks/use-chat";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Bot, ClipboardList, Sparkles } from "lucide-react";
 
 export type FormData = {
   accidentDate: string;
@@ -56,15 +60,29 @@ const steps = [
   "Fotos",
 ];
 
+// Start system prompt for assistant
+const systemPrompt = 
+  "Du bist der UnfallRescue Assistant, ein Experte für Verkehrsunfälle und Versicherungsansprüche in Deutschland. " +
+  "Hilf dem Nutzer, seinen Unfall zu verstehen und die nächsten Schritte einzuleiten. " +
+  "Sammle in einem Gespräch alle wichtigen Informationen zum Unfall. " +
+  "Du kannst folgende Daten erfragen: Unfallhergang, Datum, Ort, beteiligte Fahrzeuge, Versicherungen, " +
+  "Schäden, Verletzungen, Polizeibericht und Beweise (z.B. Fotos). " +
+  "Nach ausreichender Information sollst du eine erste rechtliche Einschätzung geben.";
+
 export default function ClaimWizard() {
   const [, setLocation] = useLocation();
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState<FormData>(initialFormData);
+  const [activeTab, setActiveTab] = useState<string>("form");
 
+  // Regular form submission
   const submitMutation = useMutation({
     mutationFn: async (data: FormData) => {
-      const result = await apiRequest("POST", "/api/claims", data);
-      return result.json();
+      const result = await apiRequest("/api/claims", {
+        method: 'POST',
+        body: JSON.stringify(data)
+      });
+      return result;
     },
     onSuccess: (data) => {
       // Store the evaluation result in localStorage to access it on the results page
@@ -81,6 +99,71 @@ export default function ClaimWizard() {
         variant: "destructive",
       });
     },
+  });
+
+  // Chat-based submission
+  const chatMutation = useMutation({
+    mutationFn: async (chatData: Record<string, any>) => {
+      const result = await apiRequest("/api/chat/create-claim", {
+        method: 'POST',
+        body: JSON.stringify({
+          conversation: chat.messages,
+          extractedData: chatData
+        })
+      });
+      return result;
+    },
+    onSuccess: (data) => {
+      // Store the evaluation result in localStorage to access it on the results page
+      localStorage.setItem("evaluationResult", JSON.stringify({
+        claimId: data.id,
+        evaluationResult: data.evaluationResult,
+      }));
+      toast({
+        title: "Fall erfolgreich erstellt",
+        description: "Ihr Fall wurde erstellt. Sie werden zur Ergebnisseite weitergeleitet.",
+      });
+      setLocation("/results");
+    },
+    onError: (error) => {
+      toast({
+        title: "Fehler beim Erstellen des Falls",
+        description: String(error),
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Set up the chat functionality
+  const chat = useChat({
+    initialMessages: [
+      {
+        role: 'system',
+        content: systemPrompt
+      },
+      {
+        role: 'assistant',
+        content: 'Hallo! Ich bin der UnfallRescue Assistant. Bitte beschreiben Sie mir Ihren Verkehrsunfall, damit ich Ihnen helfen kann, Ihre Ansprüche zu verstehen. Wann und wo ist der Unfall passiert?'
+      }
+    ],
+    onFinish: (message) => {
+      // Simple rule-based extraction to trigger the "create claim" button
+      if (message.content.includes('basierend auf Ihrer Beschreibung') || 
+          message.content.includes('meine Einschätzung') ||
+          message.content.includes('rechtliche Bewertung')) {
+        
+        // Here we would ideally use the LLM to extract structured data
+        // This is a simplified version
+        const extractedData = {
+          accidentDescription: chat.messages.find(m => m.role === 'user')?.content || '',
+          accidentDate: new Date().toISOString().split('T')[0], // Just as placeholder
+          dataConsent: true,
+          // Other fields would be extracted from the conversation
+        };
+        
+        chat.setExtractedData(extractedData);
+      }
+    }
   });
 
   const handlePrevStep = () => {
@@ -100,27 +183,66 @@ export default function ClaimWizard() {
     submitMutation.mutate(data);
   };
 
+  const handleCreateClaim = (extractedData: Record<string, any>) => {
+    chatMutation.mutate(extractedData);
+  };
+
   return (
-    <section className="py-12 bg-slate-50">
+    <section className="py-12 bg-slate-50 min-h-screen">
       <div className="container mx-auto px-4">
-        <WizardStepper 
-          steps={steps} 
-          currentStep={currentStep} 
-        />
-        <Card className="max-w-3xl mx-auto mt-8">
-          <CardContent className="p-6 md:p-8">
-            <h2 className="text-2xl font-bold mb-6">{steps[currentStep - 1]}</h2>
-            <WizardForm
-              formData={formData}
-              setFormData={setFormData}
-              currentStep={currentStep}
-              onPrevStep={handlePrevStep}
-              onNextStep={handleNextStep}
-              onSubmit={handleSubmit}
-              isSubmitting={submitMutation.isPending}
+        <h1 className="text-3xl font-bold text-center mb-8">Unfallmeldung</h1>
+        
+        <Tabs defaultValue="form" value={activeTab} onValueChange={setActiveTab} className="max-w-4xl mx-auto">
+          <div className="flex flex-col items-center mb-6">
+            <TabsList className="grid grid-cols-2 w-full max-w-md">
+              <TabsTrigger value="form" className="flex items-center gap-2">
+                <ClipboardList className="h-4 w-4" />
+                Formular
+              </TabsTrigger>
+              <TabsTrigger value="assistant" className="flex items-center gap-2">
+                <Bot className="h-4 w-4" />
+                <span>UnfallRescue Assistant</span>
+                <div className="bg-primary text-white text-[10px] px-1.5 py-0.5 rounded-full flex items-center">
+                  <Sparkles className="h-2.5 w-2.5 mr-0.5" />
+                  Neu
+                </div>
+              </TabsTrigger>
+            </TabsList>
+          </div>
+          
+          <TabsContent value="form" className="mt-0">
+            <WizardStepper 
+              steps={steps} 
+              currentStep={currentStep} 
             />
-          </CardContent>
-        </Card>
+            <Card className="mt-8">
+              <CardContent className="p-6 md:p-8">
+                <h2 className="text-2xl font-bold mb-6">{steps[currentStep - 1]}</h2>
+                <WizardForm
+                  formData={formData}
+                  setFormData={setFormData}
+                  currentStep={currentStep}
+                  onPrevStep={handlePrevStep}
+                  onNextStep={handleNextStep}
+                  onSubmit={handleSubmit}
+                  isSubmitting={submitMutation.isPending}
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+          
+          <TabsContent value="assistant" className="mt-0">
+            <Card className="min-h-[600px] flex flex-col">
+              <CardContent className="p-0 h-full">
+                <ChatInterface 
+                  chat={chat} 
+                  onCreateClaim={handleCreateClaim}
+                  className="h-full"
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </section>
   );

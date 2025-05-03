@@ -91,35 +91,48 @@ export async function completeChatWithPerplexity(
         return;
       }
       
-      const reader = response.body?.getReader();
-      if (!reader) {
-        res.status(500).json({ error: 'Failed to get response reader' });
+      // Check if response.body is available
+      if (!response.body) {
+        res.status(500).json({ error: 'Failed to get response body' });
         return;
       }
       
-      // Process the stream
-      const decoder = new TextDecoder();
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
+      try {
+        // Process the stream
+        const decoder = new TextDecoder();
         
-        const chunk = decoder.decode(value);
-        const lines = chunk.split('\n').filter(line => line.trim() !== '');
-        
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            const data = line.slice(6);
-            if (data === '[DONE]') {
-              res.write('data: [DONE]\n\n');
-            } else {
-              try {
-                res.write(`data: ${data}\n\n`);
-              } catch (e) {
-                console.error('Error writing stream data:', e);
+        // Use node-fetch's body.on method instead of getReader
+        response.body.on('data', (chunk: Buffer) => {
+          const decodedChunk = decoder.decode(chunk);
+          const lines = decodedChunk.split('\n').filter(line => line.trim() !== '');
+          
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              const data = line.slice(6);
+              if (data === '[DONE]') {
+                res.write('data: [DONE]\n\n');
+              } else {
+                try {
+                  res.write(`data: ${data}\n\n`);
+                } catch (e) {
+                  console.error('Error writing stream data:', e);
+                }
               }
             }
           }
-        }
+        });
+        
+        response.body.on('end', () => {
+          res.end();
+        });
+        
+        response.body.on('error', (err) => {
+          console.error('Error in stream:', err);
+          res.end();
+        });
+      } catch (error) {
+        console.error('Error processing stream:', error);
+        res.status(500).json({ error: 'Error processing stream' });
       }
       
       res.end();
