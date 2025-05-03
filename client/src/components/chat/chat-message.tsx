@@ -4,7 +4,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Copy, CheckIcon, User } from 'lucide-react';
 import { ChatMessage as ChatMessageType } from '@/hooks/use-chat';
-import Markdown from 'react-markdown';
+import ReactMarkdown from 'react-markdown';
 
 interface ChatMessageProps {
   message: ChatMessageType;
@@ -113,12 +113,11 @@ export default function ChatMessage({ message, isLast }: ChatMessageProps) {
           {isUser ? (
             <p className="whitespace-pre-wrap">{message.content}</p>
           ) : (
-            <Markdown 
-              components={markdownComponents}
-              className="whitespace-pre-wrap break-words"
-            >
-              {message.content}
-            </Markdown>
+            <div className="whitespace-pre-wrap break-words">
+              <ReactMarkdown components={markdownComponents}>
+                {message.content}
+              </ReactMarkdown>
+            </div>
           )}
         </div>
       </div>

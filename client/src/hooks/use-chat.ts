@@ -129,17 +129,10 @@ export function useChat({
       });
       
       // Make the API call
-      const response = await apiRequest('/api/chat', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messages: apiMessages,
-          model: 'llama-3.1-sonar-small-128k-online',
-          stream: false,
-        }),
-        signal: abortControllerRef.current.signal,
+      const response = await apiRequest('POST', '/api/chat', {
+        messages: apiMessages,
+        model: 'llama-3.1-sonar-small-128k-online',
+        stream: false,
       });
       
       // Handle the response

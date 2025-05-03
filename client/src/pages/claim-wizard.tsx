@@ -78,13 +78,9 @@ export default function ClaimWizard() {
   // Regular form submission
   const submitMutation = useMutation({
     mutationFn: async (data: FormData) => {
-      const result = await apiRequest("/api/claims", {
-        method: 'POST',
-        body: JSON.stringify(data)
-      });
-      return result;
+      return apiRequest("POST", "/api/claims", data);
     },
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       // Store the evaluation result in localStorage to access it on the results page
       localStorage.setItem("evaluationResult", JSON.stringify({
         claimId: data.id,
@@ -104,16 +100,12 @@ export default function ClaimWizard() {
   // Chat-based submission
   const chatMutation = useMutation({
     mutationFn: async (chatData: Record<string, any>) => {
-      const result = await apiRequest("/api/chat/create-claim", {
-        method: 'POST',
-        body: JSON.stringify({
-          conversation: chat.messages,
-          extractedData: chatData
-        })
+      return apiRequest("POST", "/api/chat/create-claim", {
+        conversation: chat.messages,
+        extractedData: chatData
       });
-      return result;
     },
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       // Store the evaluation result in localStorage to access it on the results page
       localStorage.setItem("evaluationResult", JSON.stringify({
         claimId: data.id,
