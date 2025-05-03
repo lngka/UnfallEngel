@@ -224,14 +224,14 @@ export default function ClaimWizard() {
           </TabsContent>
           
           <TabsContent value="assistant" className="mt-0">
-            <Card className="min-h-[600px] flex flex-col">
-              <CardContent className="p-0 h-full">
+            <Card className="overflow-hidden">
+              <div className="h-[700px] flex flex-col">
                 <ChatInterface 
                   chat={chat} 
                   onCreateClaim={handleCreateClaim}
-                  className="h-full"
+                  className="flex-1"
                 />
-              </CardContent>
+              </div>
             </Card>
           </TabsContent>
         </Tabs>

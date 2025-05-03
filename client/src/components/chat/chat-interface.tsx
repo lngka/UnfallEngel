@@ -42,7 +42,7 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
   return (
     <div className={`flex flex-col h-full ${className}`}>
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b">
+      <div className="flex items-center justify-between px-6 py-3 border-b bg-white">
         <div className="flex items-center space-x-2">
           <MessageCircle className="w-5 h-5 text-primary" />
           <h2 className="text-lg font-semibold">UnfallRescue Assistant</h2>
@@ -67,8 +67,8 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
 
       {/* Messages Container */}
       <div className="flex-1 overflow-y-auto">
-        {messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-center p-4">
+        {messages.length <= 2 ? (
+          <div className="flex flex-col items-center justify-center h-full text-center p-6">
             <div className="bg-primary/10 p-3 rounded-full mb-4">
               <MessageCircle className="w-8 h-8 text-primary" />
             </div>
@@ -113,17 +113,17 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
               <ChatMessage
                 key={index}
                 message={message}
-                isLast={index === messages.length - 1}
+                isLast={index === messages.filter(m => m.role !== 'system').length - 1}
               />
             ))}
-            <div ref={messagesEndRef} />
+            <div ref={messagesEndRef} className="h-4" />
           </div>
         )}
       </div>
 
       {/* Generated evaluation - shown if data is extracted */}
       {extractedData && Object.keys(extractedData).length > 0 && (
-        <div className="p-4 bg-primary/5 border-t border-b border-primary/10">
+        <div className="p-4 bg-primary/5 border-t border-primary/10">
           <div className="flex justify-between items-center mb-2">
             <h3 className="font-medium">Bewertung Ihres Falls</h3>
             <Button 
@@ -150,7 +150,7 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
       )}
 
       {/* Input */}
-      <div className="p-4 bg-slate-50">
+      <div className="p-4 bg-white border-t">
         <ChatInput chat={chat} />
         <p className="mt-2 text-xs text-center text-slate-500">
           Der UnfallRescue Assistant nutzt Perplexity-Technologie. Das Speichern der Chatverläufe ist nur für Premium-Nutzer verfügbar.

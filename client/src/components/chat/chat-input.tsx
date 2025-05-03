@@ -53,7 +53,7 @@ export default function ChatInput({
   return (
     <form
       onSubmit={handleSubmit}
-      className={`relative flex flex-col rounded-xl border bg-white shadow-sm ${className}`}
+      className={`relative flex flex-col rounded-xl border bg-white shadow-md ${className}`}
     >
       <div className="flex items-end">
         <TextareaAutosize
@@ -65,16 +65,16 @@ export default function ChatInput({
           onKeyDown={handleKeyDown}
           maxRows={maxRows}
           disabled={isLoading || disabled}
-          className="flex-1 resize-none border-0 bg-transparent p-3 pr-14 focus-visible:ring-0 focus-visible:ring-offset-0 disabled:opacity-80"
+          className="flex-1 resize-none border-0 bg-transparent py-3 px-4 pr-14 focus-visible:ring-0 focus-visible:ring-offset-0 disabled:opacity-80"
         />
         
-        <div className="absolute bottom-3 right-3">
+        <div className="absolute bottom-3 right-4">
           {isGenerating ? (
             <Button
               type="button"
               size="icon"
               variant="outline"
-              className="h-8 w-8 rounded-full bg-background"
+              className="h-9 w-9 rounded-full bg-background"
               onClick={stop}
               disabled={disabled}
             >
@@ -86,12 +86,12 @@ export default function ChatInput({
               type="submit"
               size="icon"
               disabled={!input.trim() || isLoading || disabled}
-              className="h-8 w-8 rounded-full bg-primary text-white hover:bg-primary/80"
+              className="h-9 w-9 rounded-full bg-primary text-white hover:bg-primary/90 shadow-sm"
             >
               {isLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-5 w-5 animate-spin" />
               ) : (
-                <Send className="h-4 w-4" />
+                <Send className="h-5 w-5" />
               )}
               <span className="sr-only">Nachricht senden</span>
             </Button>

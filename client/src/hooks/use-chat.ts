@@ -154,11 +154,11 @@ export function useChat({
         console.error('Invalid response format:', response);
         setError('Unexpected response from the server');
       }
-    } catch (err) {
-      if (err.name !== 'AbortError') {
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') {
         console.error('Error sending message:', err);
-        setError(err.message || 'Failed to send message');
-        onError?.(err);
+        setError(err?.message || 'Failed to send message');
+        onError?.(err instanceof Error ? err : new Error(String(err)));
       }
     } finally {
       setIsLoading(false);

@@ -60,7 +60,7 @@ export default function ChatMessage({ message, isLast }: ChatMessageProps) {
   return (
     <div
       className={cn(
-        "py-6 flex items-start gap-4 md:gap-6",
+        "py-6 px-6 flex items-start gap-4 md:gap-6",
         isUser ? "bg-white" : "bg-slate-50",
         isLast && !isUser && "animate-in fade-in"
       )}
@@ -69,7 +69,7 @@ export default function ChatMessage({ message, isLast }: ChatMessageProps) {
         {/* Avatar */}
         <Avatar 
           className={cn(
-            "h-8 w-8 sm:h-9 sm:w-9 select-none border",
+            "h-8 w-8 sm:h-10 sm:w-10 select-none border",
             isUser 
               ? "bg-white text-slate-700 border-slate-200" 
               : "bg-primary text-white border-primary"
@@ -83,10 +83,10 @@ export default function ChatMessage({ message, isLast }: ChatMessageProps) {
         </Avatar>
       </div>
       
-      <div className="flex-1 space-y-2 overflow-hidden">
+      <div className="flex-1 space-y-3 overflow-hidden">
         {/* Message header with sender and actions */}
         <div className="flex items-center justify-between">
-          <div className="font-medium text-sm">
+          <div className="font-medium">
             {isUser ? 'Sie' : 'UnfallRescue Assistant'}
           </div>
           {!isUser && (
@@ -111,9 +111,9 @@ export default function ChatMessage({ message, isLast }: ChatMessageProps) {
         {/* Message content */}
         <div className="prose prose-slate prose-p:leading-relaxed prose-pre:p-0 max-w-none">
           {isUser ? (
-            <p className="whitespace-pre-wrap">{message.content}</p>
+            <p className="whitespace-pre-wrap text-slate-700">{message.content}</p>
           ) : (
-            <div className="whitespace-pre-wrap break-words">
+            <div className="whitespace-pre-wrap break-words text-slate-700">
               <ReactMarkdown components={markdownComponents}>
                 {message.content}
               </ReactMarkdown>
