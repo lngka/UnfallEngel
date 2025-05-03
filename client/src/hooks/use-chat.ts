@@ -94,6 +94,16 @@ export function useChat({
     await submitMessage(userMessage.content, truncatedMessages);
   }, [messages]);
   
+  interface PerplexityResponse {
+    id: string;
+    choices: Array<{
+      message: {
+        role: ChatRole;
+        content: string;
+      }
+    }>;
+  }
+
   const submitMessage = useCallback(async (
     userInput: string,
     currentMessages: ChatMessage[] = messages
@@ -129,21 +139,21 @@ export function useChat({
       });
       
       // Make the API call
-      const response = await apiRequest('POST', '/api/chat', {
+      const response = await apiRequest<PerplexityResponse>('POST', '/api/chat', {
         messages: apiMessages,
         model: 'llama-3.1-sonar-small-128k-online',
         stream: false,
-      }, abortControllerRef.current.signal);
+      });
       
       // Handle the response
-      if (response && 'choices' in response && response.choices && response.choices.length > 0) {
+      if (response && response.choices && response.choices.length > 0) {
         const assistantMessage = response.choices[0].message;
         
         if (assistantMessage && assistantMessage.content) {
           const newMessage: ChatMessage = {
             role: 'assistant',
             content: assistantMessage.content,
-            id: response.id ? String(response.id) : undefined,
+            id: response.id,
           };
           
           append(newMessage);
