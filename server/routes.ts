@@ -137,8 +137,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/chat", async (req, res) => {
     // If OpenAI API key is available, use OpenAI instead of Perplexity
     if (process.env.OPENAI_API_KEY) {
-      const { completeChatWithOpenAI } = require('./openai');
-      return completeChatWithOpenAI(req, res);
+      // Use dynamic import instead of require for ESM compatibility
+      import('./openai.js').then(({ completeChatWithOpenAI }) => {
+        return completeChatWithOpenAI(req, res);
+      }).catch(error => {
+        console.error('Error importing OpenAI module:', error);
+        return completeChatWithPerplexity(req, res);
+      });
     } else {
       return completeChatWithPerplexity(req, res);
     }

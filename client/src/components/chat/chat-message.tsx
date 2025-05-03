@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Copy, CheckIcon, User } from 'lucide-react';
 import { ChatMessage as ChatMessageType } from '@/hooks/use-chat';
 import ReactMarkdown from 'react-markdown';
+import { motion } from 'framer-motion';
+import { formatDistanceToNow } from 'date-fns';
+import { de } from 'date-fns/locale';
 
 interface ChatMessageProps {
   message: ChatMessageType;
@@ -57,19 +60,91 @@ export default function ChatMessage({ message, isLast }: ChatMessageProps) {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  // Add typing indicator effect for the last message from the assistant
+  const [visibleContent, setVisibleContent] = useState('');
+  const contentRef = useRef(message.content);
+  const [timestamp] = useState(new Date());
+  const [isTypingComplete, setIsTypingComplete] = useState(!isLast || isUser);
+  
+  // Typing effect for the last assistant message
+  useEffect(() => {
+    if (isLast && !isUser && message.content !== contentRef.current) {
+      setVisibleContent('');
+      contentRef.current = message.content;
+      setIsTypingComplete(false);
+    }
+    
+    if (isLast && !isUser && !isTypingComplete) {
+      let i = 0;
+      const typingSpeed = 10; // milliseconds per character
+      const content = message.content;
+      
+      const typingInterval = setInterval(() => {
+        if (i < content.length) {
+          setVisibleContent(content.substring(0, i + 1));
+          i++;
+        } else {
+          clearInterval(typingInterval);
+          setIsTypingComplete(true);
+        }
+      }, typingSpeed);
+      
+      return () => clearInterval(typingInterval);
+    }
+  }, [isLast, isUser, message.content, isTypingComplete]);
+  
+  // Animation variants for the message container
+  const messageVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { 
+      opacity: 1, 
+      y: 0,
+      transition: { 
+        duration: 0.3,
+        ease: "easeOut" 
+      }
+    }
+  };
+  
+  // Animation variants for the avatar
+  const avatarVariants = {
+    hidden: { scale: 0.8, opacity: 0 },
+    visible: { 
+      scale: 1, 
+      opacity: 1,
+      transition: { 
+        duration: 0.3,
+        ease: "easeOut",
+        delay: 0.1
+      }
+    }
+  };
+  
+  // Format timestamp as "just now", "5 minutes ago", etc.
+  const timeAgo = formatDistanceToNow(timestamp, { 
+    addSuffix: true,
+    locale: de 
+  });
+
   return (
-    <div
+    <motion.div
+      initial="hidden"
+      animate="visible"
+      variants={messageVariants}
       className={cn(
-        "py-6 px-6 flex items-start gap-4 md:gap-6",
+        "py-6 px-6 flex items-start gap-4 md:gap-6 relative",
         isUser ? "bg-white" : "bg-slate-50",
-        isLast && !isUser && "animate-in fade-in"
+        isUser ? "border-b border-slate-100" : "border-b border-slate-200/70"
       )}
     >
-      <div className="flex flex-col relative">
+      <motion.div 
+        className="flex flex-col relative"
+        variants={avatarVariants}
+      >
         {/* Avatar */}
         <Avatar 
           className={cn(
-            "h-8 w-8 sm:h-10 sm:w-10 select-none border",
+            "h-8 w-8 sm:h-10 sm:w-10 select-none border shadow-sm",
             isUser 
               ? "bg-white text-slate-700 border-slate-200" 
               : "bg-primary text-white border-primary"
@@ -81,19 +156,27 @@ export default function ChatMessage({ message, isLast }: ChatMessageProps) {
             <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center text-xs font-semibold">U</div>
           )}
         </Avatar>
-      </div>
+        
+        {/* Activity indicator dot for the assistant */}
+        {!isUser && !isTypingComplete && isLast && (
+          <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></div>
+        )}
+      </motion.div>
       
       <div className="flex-1 space-y-3 overflow-hidden">
         {/* Message header with sender and actions */}
         <div className="flex items-center justify-between">
-          <div className="font-medium">
-            {isUser ? 'Sie' : 'UnfallRescue Assistant'}
+          <div className="flex items-center gap-2">
+            <span className="font-medium">
+              {isUser ? 'Sie' : 'UnfallRescue Assistant'}
+            </span>
+            <span className="text-xs text-slate-500">{timeAgo}</span>
           </div>
           {!isUser && (
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 px-2 rounded-full text-slate-500 hover:text-slate-700"
+              className="h-7 px-2 rounded-full text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors duration-200"
               onClick={handleCopy}
             >
               {copied ? (
@@ -108,19 +191,54 @@ export default function ChatMessage({ message, isLast }: ChatMessageProps) {
           )}
         </div>
         
-        {/* Message content */}
-        <div className="prose prose-slate prose-p:leading-relaxed prose-pre:p-0 max-w-none">
+        {/* Message content with animations */}
+        <motion.div 
+          className="prose prose-slate prose-p:leading-relaxed prose-pre:p-0 max-w-none"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.2 }}
+        >
           {isUser ? (
             <p className="whitespace-pre-wrap text-slate-700">{message.content}</p>
           ) : (
             <div className="whitespace-pre-wrap break-words text-slate-700">
               <ReactMarkdown components={markdownComponents}>
-                {message.content}
+                {isLast && !isTypingComplete ? visibleContent : message.content}
               </ReactMarkdown>
+              
+              {/* Typing indicator */}
+              {isLast && !isTypingComplete && (
+                <div className="inline-flex gap-1 mt-1">
+                  <motion.span
+                    className="w-1.5 h-1.5 bg-primary rounded-full"
+                    animate={{ opacity: [0.4, 1, 0.4] }}
+                    transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                  <motion.span
+                    className="w-1.5 h-1.5 bg-primary rounded-full"
+                    animate={{ opacity: [0.4, 1, 0.4] }}
+                    transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut", delay: 0.2 }}
+                  />
+                  <motion.span
+                    className="w-1.5 h-1.5 bg-primary rounded-full"
+                    animate={{ opacity: [0.4, 1, 0.4] }}
+                    transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
+                  />
+                </div>
+              )}
             </div>
           )}
-        </div>
+        </motion.div>
+        
+        {/* Read status indicator for user messages */}
+        {isUser && isTypingComplete && (
+          <div className="flex justify-end">
+            <div className="text-xs text-slate-400">
+              Gelesen
+            </div>
+          </div>
+        )}
       </div>
-    </div>
+    </motion.div>
   );
 }
