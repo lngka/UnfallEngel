@@ -160,11 +160,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Use OpenAI to extract data if available
       if (process.env.OPENAI_API_KEY) {
-        const { extractDataFromConversation } = require('./openai');
-        const extractedData = await extractDataFromConversation(conversation);
-        
-        if (extractedData) {
-          return res.json(extractedData);
+        try {
+          const { extractDataFromConversation } = await import('./openai.js');
+          const extractedData = await extractDataFromConversation(conversation);
+          
+          if (extractedData) {
+            return res.json(extractedData);
+          }
+        } catch (importError) {
+          console.error('Error importing OpenAI module:', importError);
         }
       }
       
@@ -195,8 +199,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Use OpenAI to extract structured data if available
       if (process.env.OPENAI_API_KEY && !extractedData) {
-        const { extractDataFromConversation } = require('./openai');
-        extractedData = await extractDataFromConversation(conversation);
+        try {
+          const { extractDataFromConversation } = await import('./openai.js');
+          extractedData = await extractDataFromConversation(conversation);
+        } catch (importError) {
+          console.error('Error importing OpenAI module:', importError);
+        }
       }
       
       if (!extractedData) {

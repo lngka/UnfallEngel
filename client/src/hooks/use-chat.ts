@@ -9,6 +9,17 @@ export interface ChatMessage {
   id?: string;
 }
 
+export interface LegalSource {
+  id: string;
+  title: string;
+  court?: string;
+}
+
+export interface ChatMetadata {
+  cases: LegalSource[];
+  bases: LegalSource[];
+}
+
 export interface ChatState {
   messages: ChatMessage[];
   isLoading: boolean;
@@ -24,6 +35,8 @@ export interface ChatState {
   isGenerating: boolean;
   extractedData: Record<string, any> | null;
   setExtractedData: React.Dispatch<React.SetStateAction<Record<string, any> | null>>;
+  legalSources: ChatMetadata | null;
+  setLegalSources: React.Dispatch<React.SetStateAction<ChatMetadata | null>>;
 }
 
 export function useChat({
@@ -45,6 +58,7 @@ export function useChat({
   const [error, setError] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [extractedData, setExtractedData] = useState<Record<string, any> | null>(null);
+  const [legalSources, setLegalSources] = useState<ChatMetadata | null>(null);
   
   const abortControllerRef = useRef<AbortController | null>(null);
   
@@ -140,6 +154,11 @@ export function useChat({
       if (response && response.choices && response.choices.length > 0) {
         const assistantMessage = response.choices[0].message;
         
+        // Check for legal sources in metadata (for RAG functionality)
+        if (response.metadata) {
+          setLegalSources(response.metadata);
+        }
+        
         if (assistantMessage && assistantMessage.content) {
           const newMessage: ChatMessage = {
             role: 'assistant',
@@ -202,5 +221,7 @@ export function useChat({
     isGenerating,
     extractedData,
     setExtractedData,
+    legalSources,
+    setLegalSources,
   };
 }

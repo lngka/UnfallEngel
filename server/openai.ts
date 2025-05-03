@@ -1,10 +1,11 @@
 import { Request, Response } from 'express';
 import OpenAI from 'openai';
+import { findRelevantCases, extractKeywords } from './legalCases';
 
 // Initialize OpenAI client
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-// System prompt for legal assistant specializing in traffic accidents
+// System prompt for legal assistant specializing in traffic accidents with RAG capabilities
 const BASE_SYSTEM_PROMPT = `Du bist der UnfallRescue Assistant, ein Experte für Verkehrsunfälle und Versicherungsansprüche in Deutschland.
 
 Deine Aufgabe ist es:
@@ -26,11 +27,16 @@ Sei gründlich, aber gesprächig, und sammle immer vollständige Informationen. 
 
 Wenn du etwas nicht weißt oder dir nicht sicher bist, gib dies zu, anstatt Informationen zu erfinden. Stelle bei Bedarf bestimmte Nachfragen.
 
+WICHTIG: Beziehe dich auf die bereitgestellten Rechtsfälle und rechtlichen Grundlagen, wenn du Ratschläge gibst. Zitiere relevante Urteile mit Aktenzeichen und Gericht, um deine Antworten zu untermauern. Dies erhöht die Glaubwürdigkeit deiner Beratung.
+
 Nach ausreichender Information gib eine rechtliche Einschätzung mit folgenden Komponenten:
 1. Erfolgsaussichten der Ansprüche
 2. Mögliche Anspruchsarten (Schmerzensgeld, Reparaturkosten, etc.)
-3. Vorläufige Bewertung der Situation
+3. Vorläufige Bewertung der Situation unter Verweis auf ähnliche Fälle aus der Rechtsprechung
 4. Empfohlene nächste Schritte
+
+Präsentiere relevante Rechtsfälle in deinen Antworten in einem Format wie diesem:
+"Laut BGH-Urteil vom 16.04.2019 (VI ZR 128/17) spricht bei einem Auffahrunfall der Beweis des ersten Anscheins für das Verschulden des Auffahrenden."
 
 Versuche alle relevanten Informationen für ein Unfallgeschehen zu sammeln, ohne zu aufdringlich zu sein.`;
 
@@ -60,23 +66,73 @@ export async function completeChatWithOpenAI(
     // Default stream to false if not provided
     const stream = req.body.stream === true;
     
-    // Ensure the first message is a system message
+    // Extract user messages to find keywords for RAG
+    const userMessages = messages.filter(m => m.role === 'user');
+    const userText = userMessages.map(m => m.content).join(' ');
+    
+    // Extract keywords and find relevant legal cases and bases
+    const keywords = extractKeywords(userText);
+    const relevantLegalInfo = findRelevantCases(keywords);
+    
+    // Prepare RAG context to be added to the system prompt
+    let ragContext = '';
+    if (relevantLegalInfo.cases.length > 0 || relevantLegalInfo.bases.length > 0) {
+      ragContext += '\n\nRELEVANTE RECHTSFÄLLE UND GESETZLICHE GRUNDLAGEN:\n';
+      
+      if (relevantLegalInfo.cases.length > 0) {
+        ragContext += '\nRECHTSFÄLLE:\n';
+        relevantLegalInfo.cases.forEach(c => {
+          ragContext += `- ${c.title}: ${c.summary}\n`;
+        });
+      }
+      
+      if (relevantLegalInfo.bases.length > 0) {
+        ragContext += '\nGESETZLICHE GRUNDLAGEN:\n';
+        relevantLegalInfo.bases.forEach(b => {
+          ragContext += `- ${b.title}: ${b.summary}\n`;
+        });
+      }
+    }
+    
+    // Ensure the first message is a system message with RAG context
     const chatMessages = [...messages];
     if (chatMessages.length === 0 || chatMessages[0].role !== 'system') {
       chatMessages.unshift({
         role: 'system',
-        content: BASE_SYSTEM_PROMPT + (context ? `\n\nAdditional context: ${context}` : '')
+        content: BASE_SYSTEM_PROMPT + ragContext + (context ? `\n\nAdditional context: ${context}` : '')
       });
+    } else {
+      // Update existing system message with RAG context
+      chatMessages[0] = {
+        ...chatMessages[0],
+        content: chatMessages[0].content + ragContext
+      };
     }
     
     // Make sure messages alternate between user and assistant with user being last
     const sanitizedMessages = sanitizeMessageOrder(chatMessages);
+    
+    // Add sources as metadata to be used in client display
+    const sourceMetadata = {
+      cases: relevantLegalInfo.cases.map(c => ({ 
+        id: c.id, 
+        title: c.title, 
+        court: c.court 
+      })),
+      bases: relevantLegalInfo.bases.map(b => ({ 
+        id: b.id, 
+        title: b.title 
+      }))
+    };
     
     if (stream) {
       // Handle streaming response
       res.setHeader('Content-Type', 'text/event-stream');
       res.setHeader('Cache-Control', 'no-cache');
       res.setHeader('Connection', 'keep-alive');
+      
+      // Send metadata first
+      res.write(`data: ${JSON.stringify({ metadata: sourceMetadata })}\n\n`);
       
       const stream = await openai.chat.completions.create({
         model,
@@ -102,7 +158,13 @@ export async function completeChatWithOpenAI(
         temperature: 0.7,
       });
       
-      res.json(completion);
+      // Inject metadata into the response
+      const responseWithMetadata = {
+        ...completion,
+        metadata: sourceMetadata
+      };
+      
+      res.json(responseWithMetadata);
     }
   } catch (error) {
     console.error('Error in OpenAI API service:', error);
