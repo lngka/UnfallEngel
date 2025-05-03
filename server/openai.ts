@@ -1,0 +1,222 @@
+import { Request, Response } from 'express';
+import OpenAI from 'openai';
+
+// Initialize OpenAI client
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+// System prompt for legal assistant specializing in traffic accidents
+const BASE_SYSTEM_PROMPT = `Du bist der UnfallRescue Assistant, ein Experte für Verkehrsunfälle und Versicherungsansprüche in Deutschland.
+
+Deine Aufgabe ist es:
+1. Nutzern zu helfen, ihre Rechte nach einem Verkehrsunfall zu verstehen
+2. In einem Gespräch alle wichtigen Informationen zum Unfall zu sammeln:
+   - Unfallhergang und -details
+   - Datum und Ort des Unfalls
+   - Beteiligte Fahrzeuge und Rollen (Fahrer, Beifahrer, Fußgänger)
+   - Versicherungsinformationen
+   - Schäden am Fahrzeug
+   - Verletzungen
+   - Polizeibericht
+   - Vorhandene Beweise (Fotos, Videos, Zeugen)
+3. Eine vorläufige rechtliche Bewertung auf Basis der gesammelten Informationen zu geben
+4. Zu den nächsten Schritten für erfolgreiche Ansprüche zu beraten
+5. Nutzer durch den deutschen Rechtsweg für Unfallschäden zu leiten
+
+Sei gründlich, aber gesprächig, und sammle immer vollständige Informationen. Konzentriere dich darauf, hilfreich, präzise und handlungsorientiert in deinen Ratschlägen zu sein. Vermeide Rechtsjargon, es sei denn, es ist notwendig, und erkläre komplexe Begriffe, wenn du sie verwendest.
+
+Wenn du etwas nicht weißt oder dir nicht sicher bist, gib dies zu, anstatt Informationen zu erfinden. Stelle bei Bedarf bestimmte Nachfragen.
+
+Nach ausreichender Information gib eine rechtliche Einschätzung mit folgenden Komponenten:
+1. Erfolgsaussichten der Ansprüche
+2. Mögliche Anspruchsarten (Schmerzensgeld, Reparaturkosten, etc.)
+3. Vorläufige Bewertung der Situation
+4. Empfohlene nächste Schritte
+
+Versuche alle relevanten Informationen für ein Unfallgeschehen zu sammeln, ohne zu aufdringlich zu sein.`;
+
+export interface ChatMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
+
+export interface ChatCompletionRequest {
+  messages: ChatMessage[];
+  context?: string;
+  model?: string;
+  stream?: boolean;
+}
+
+export async function completeChatWithOpenAI(
+  req: Request,
+  res: Response
+) {
+  try {
+    const { messages, context } = req.body as ChatCompletionRequest;
+    
+    // Default model to gpt-4o if not provided
+    // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+    const model = req.body.model || 'gpt-4o';
+    
+    // Default stream to false if not provided
+    const stream = req.body.stream === true;
+    
+    // Ensure the first message is a system message
+    const chatMessages = [...messages];
+    if (chatMessages.length === 0 || chatMessages[0].role !== 'system') {
+      chatMessages.unshift({
+        role: 'system',
+        content: BASE_SYSTEM_PROMPT + (context ? `\n\nAdditional context: ${context}` : '')
+      });
+    }
+    
+    // Make sure messages alternate between user and assistant with user being last
+    const sanitizedMessages = sanitizeMessageOrder(chatMessages);
+    
+    if (stream) {
+      // Handle streaming response
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Connection', 'keep-alive');
+      
+      const stream = await openai.chat.completions.create({
+        model,
+        messages: sanitizedMessages,
+        temperature: 0.7,
+        stream: true,
+      });
+      
+      for await (const chunk of stream) {
+        const content = chunk.choices[0]?.delta?.content || '';
+        if (content) {
+          res.write(`data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`);
+        }
+      }
+      
+      res.write('data: [DONE]\n\n');
+      res.end();
+    } else {
+      // Handle normal response
+      const completion = await openai.chat.completions.create({
+        model,
+        messages: sanitizedMessages,
+        temperature: 0.7,
+      });
+      
+      res.json(completion);
+    }
+  } catch (error) {
+    console.error('Error in OpenAI API service:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+}
+
+// Helper function to extract structured data from the conversation
+export async function extractDataFromConversation(messages: ChatMessage[]) {
+  try {
+    const prompt = `
+Analysiere die folgende Konversation zwischen einem Benutzer und einem Assistenten über einen Verkehrsunfall. 
+Extrahiere alle relevanten Informationen in folgendes JSON-Format:
+
+{
+  "accidentDate": "YYYY-MM-DD", // Datum des Unfalls im ISO-Format, falls nicht genau bekannt, ungefähre Angabe
+  "accidentLocation": "", // Ort des Unfalls
+  "accidentDescription": "", // Beschreibung des Unfallhergangs
+  "userRole": "driver|passenger|pedestrian", // Rolle des Nutzers
+  "opponentVehicle": "", // Art des gegnerischen Fahrzeugs
+  "vehicleCount": "2|more", // Anzahl der beteiligten Fahrzeuge
+  "ownInsurance": "", // Eigene Versicherung
+  "ownPolicyNumber": "", // Eigene Versicherungsnummer
+  "opponentInsurance": "", // Versicherung des Gegners
+  "policeReport": "yes|no", // Wurde ein Polizeibericht erstellt
+  "damageTypes": [], // Array mit Schadensarten
+  "damageEstimate": "", // Geschätzter Schaden
+  "injuries": "yes|no", // Wurden Personen verletzt
+  "injuryTypes": [], // Art der Verletzungen
+  "treatment": "none|ambulant|hospital", // Art der Behandlung
+  "eligibility": "", // Einschätzung der Erfolgsaussichten
+  "possibleClaims": [], // Mögliche Ansprüche
+  "assessment": "", // Bewertung des Falles
+  "nextSteps": "", // Empfohlene nächste Schritte
+  "dataConsent": true // Zustimmung zur Datenverarbeitung, immer true
+}
+
+Fülle so viele Felder wie möglich basierend auf der Konversation. Für Felder ohne Information, verwende null oder leere Arrays.
+Achte besonders auf Datumsformate und die korrekte Zuordnung zu den Feldern.`;
+
+    const chatCompletion = await openai.chat.completions.create({
+      model: 'gpt-4o',
+      messages: [
+        { 
+          role: 'system', 
+          content: 'Du bist ein Experte für die Analyse von Konversationen über Verkehrsunfälle und extrahierst strukturierte Daten.' 
+        },
+        { 
+          role: 'user', 
+          content: prompt + '\n\nKonversation:\n' + messages.map(m => `${m.role}: ${m.content}`).join('\n\n') 
+        }
+      ],
+      response_format: { type: 'json_object' },
+    });
+
+    const responseContent = chatCompletion.choices[0].message.content;
+    
+    if (responseContent) {
+      return JSON.parse(responseContent);
+    }
+    
+    return null;
+  } catch (error) {
+    console.error('Error extracting data from conversation:', error);
+    return null;
+  }
+}
+
+// Helper function to ensure message order is valid (user and assistant alternating, ending with user)
+function sanitizeMessageOrder(messages: ChatMessage[]): ChatMessage[] {
+  // Keep system message if it exists at the start
+  const systemMessage = messages[0].role === 'system' ? messages[0] : null;
+  
+  // Filter out system messages after the first one
+  let filteredMessages = systemMessage 
+    ? [systemMessage, ...messages.slice(1).filter(m => m.role !== 'system')] 
+    : messages.filter(m => m.role !== 'system');
+  
+  // Start with our system message
+  const sanitized: ChatMessage[] = [];
+  if (systemMessage) {
+    sanitized.push(systemMessage);
+    filteredMessages = filteredMessages.slice(1);
+  }
+  
+  // Sanitize roles to ensure user and assistant alternate properly
+  // always end with a user message
+  let expectedRole: 'user' | 'assistant' = 'user';
+  
+  for (const message of filteredMessages) {
+    if (message.role === expectedRole) {
+      sanitized.push(message);
+      expectedRole = expectedRole === 'user' ? 'assistant' : 'user';
+    } else if (message.role !== 'system') {
+      // If we have consecutive messages of the same role, only keep the latest one
+      if (sanitized.length > 0 && sanitized[sanitized.length - 1].role === message.role) {
+        sanitized[sanitized.length - 1] = message;
+      } else if (message.role === 'user' && expectedRole === 'assistant') {
+        // If we have a user message but expected assistant, insert a placeholder assistant message
+        sanitized.push({
+          role: 'assistant',
+          content: 'Ich verstehe. Bitte fahren Sie fort.'
+        });
+        sanitized.push(message);
+        expectedRole = 'assistant';
+      } else if (message.role === 'assistant' && expectedRole === 'user') {
+        // If we have an assistant message but expected user, don't add it
+        // This shouldn't happen in normal operation
+      }
+    }
+  }
+  
+  return sanitized;
+}

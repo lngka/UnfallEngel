@@ -133,13 +133,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // RAG Chatbot API endpoint
-  app.post("/api/chat", completeChatWithPerplexity);
+  // AI Assistant API endpoint
+  app.post("/api/chat", async (req, res) => {
+    // If OpenAI API key is available, use OpenAI instead of Perplexity
+    if (process.env.OPENAI_API_KEY) {
+      const { completeChatWithOpenAI } = require('./openai');
+      return completeChatWithOpenAI(req, res);
+    } else {
+      return completeChatWithPerplexity(req, res);
+    }
+  });
   
   // Create claim from chat conversation
   app.post("/api/chat/create-claim", async (req, res) => {
     try {
-      const { conversation, extractedData } = req.body;
+      const { conversation, extractedData: clientExtractedData } = req.body;
+      
+      let extractedData = clientExtractedData;
+      
+      // Use OpenAI to extract structured data if available
+      if (process.env.OPENAI_API_KEY && !extractedData) {
+        const { extractDataFromConversation } = require('./openai');
+        extractedData = await extractDataFromConversation(conversation);
+      }
       
       if (!extractedData) {
         return res.status(400).json({ error: "Keine extrahierten Daten vorhanden" });
@@ -153,7 +169,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           "Reparaturkosten für Ihr Fahrzeug",
           "Wertminderung des Fahrzeugs",
           "Nutzungsausfall oder Mietwagen",
-          extractedData.injuries ? "Schmerzensgeld für Ihre Verletzungen" : "Unfallbedingter Sachschaden"
+          extractedData.injuries === "yes" ? "Schmerzensgeld für Ihre Verletzungen" : "Unfallbedingter Sachschaden"
         ],
         assessment: extractedData.assessment || "Basierend auf Ihrer Beschreibung der Unfallumstände haben Sie gute Chancen auf eine erfolgreiche Schadensregulierung.",
         nextSteps: extractedData.nextSteps || "Für eine vollständige Bearbeitung Ihres Falls empfehlen wir die Kontaktaufnahme mit einem Fachanwalt für Verkehrsrecht."
