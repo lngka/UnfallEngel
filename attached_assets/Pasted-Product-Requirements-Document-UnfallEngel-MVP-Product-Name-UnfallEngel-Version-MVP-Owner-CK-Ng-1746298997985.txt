@@ -1,0 +1,144 @@
+Product Requirements Document: UnfallEngel MVP
+
+Product Name: UnfallEngel
+Version: MVP
+Owner: CK. Nguyen
+Date: May 2025
+
+
+---
+
+1. Purpose
+
+UnfallEngel helps users quickly and easily assess and process claims after a traffic accident. The MVP aims to provide a streamlined, digital entry point for accident victims to describe their case, get a first legal evaluation, and receive actionable next steps—free of charge.
+
+
+---
+
+2. Scope
+
+The MVP will focus on:
+
+Gathering basic accident data.
+
+Performing a rule-based eligibility check.
+
+Providing a first legal orientation (automated).
+
+Connecting to a partner lawyer on demand.
+
+Tracking progress of the case.
+
+UX must use shadcn/ui for components.
+
+
+
+---
+
+3. Features
+
+3.1. User Flow
+
+
+---
+
+4. Functional Requirements
+
+4.1. Landing Page
+
+Clean hero section with CTA (“Jetzt Anspruch prüfen”).
+
+Value props (speed, fairness, kostenlos).
+
+FAQ or collapsible accordion section (shadcn).
+
+
+4.2. Claim Wizard (Multi-Step)
+
+Steps:
+
+Accident location & date
+
+Parties involved
+
+Insurance info
+
+Vehicle damage
+
+Injuries
+
+Optional photo upload
+
+
+Uses:
+
+Stepper, Input, Textarea, FileUploader, Select (from shadcn)
+
+
+
+4.3. Pre-Evaluation Engine
+
+Rule-based logic (e.g., rear-end collision → clear liability)
+
+Gives instant feedback:
+
+Is legal action recommended?
+
+What can be claimed (e.g., repair costs, pain compensation)?
+
+What’s next?
+
+
+
+4.4. Result Page
+
+Personalized results card (shadcn Card component).
+
+Option to:
+
+Submit full case to a lawyer
+
+Save progress (login not required at MVP, but possible via magic link)
+
+
+
+4.5. Connect with Lawyer
+
+Button triggers contact request (email, webhook, or simple DB entry).
+
+
+4.6. Case Status
+
+Simple read-only history view (shadcn Timeline or similar component).
+
+One active status (“Case submitted”, “Awaiting contact”, etc.)
+
+
+
+---
+
+5. Non-Functional Requirements
+
+Mobile-first responsive design
+
+Localized for German
+
+Legal wording pre-approved (texts provided by partner lawyer)
+
+Fast loading, accessible UI
+
+GDPR compliant (basic notice + checkbox consent for data sharing)
+
+
+
+---
+
+6. Success Criteria
+
+Users can submit a claim in < 5 minutes.
+
+System provides an answer instantly after last form step.
+
+At least 1 in 10 users clicks “Contact lawyer.”
+
+Feedback rating > 4.0 (internal test group)
