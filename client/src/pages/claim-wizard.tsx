@@ -127,33 +127,25 @@ export default function ClaimWizard() {
   
   // UI for premium upgrade suggestion
   const PremiumBanner = () => (
-    <div className="mb-6 p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
-      <div className="flex items-start gap-4">
-        <div className="p-2.5 rounded-lg perplexity-gradient shadow-sm">
-          <Sparkles className="h-5 w-5 text-white" />
+    <div className="mb-6 p-4 rounded-lg bg-gradient-to-r from-primary/5 to-secondary/5 border border-primary/10">
+      <div className="flex items-start gap-3">
+        <div className="p-2 rounded-full bg-primary/10">
+          <Sparkles className="h-5 w-5 text-primary" />
         </div>
-        <div className="flex-1">
-          <h3 className="font-semibold mb-1.5 text-slate-800">Premium-Funktionen freischalten</h3>
-          <p className="text-sm text-slate-600 mb-3.5 leading-relaxed">
-            Erhalten Sie eine detaillierte rechtliche Analyse, direkten Anwaltskontakt und priorisierte Bearbeitung für nur 9,99€ pro Monat.
+        <div>
+          <h3 className="font-medium mb-1">Premium-Funktionen freischalten</h3>
+          <p className="text-sm text-slate-600 mb-3">
+            Erhalten Sie eine detaillierte rechtliche Analyse, direkten Anwaltskontakt und priorisierte Bearbeitung.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <Button 
-              size="sm"
-              className="rounded-lg h-9 px-3.5 gap-1.5 shadow-sm"
-              onClick={() => setIsPremium(true)}
-            >
-              <Sparkles className="h-4 w-4" />
-              Premium aktivieren
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm"
-              className="rounded-lg h-9 px-3.5 border-slate-200"
-            >
-              Mehr erfahren
-            </Button>
-          </div>
+          <Button 
+            variant="outline" 
+            size="sm"
+            className="border-primary/20 hover:border-primary/50 text-primary"
+            onClick={() => setIsPremium(true)}
+          >
+            <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+            Premium freischalten
+          </Button>
         </div>
       </div>
     </div>
@@ -196,32 +188,19 @@ export default function ClaimWizard() {
   }
   
   return (
-    <section className="py-6 md:py-12 min-h-screen perplexity-bg">
+    <section className="py-8 md:py-12 min-h-screen bg-gradient-to-b from-slate-50 to-white">
       <div className="container mx-auto px-4">
-        <div className="max-w-5xl mx-auto">
-          <header className="flex items-center justify-between mb-8">
-            <div className="flex items-center">
-              <Button 
-                variant="ghost" 
-                className="mr-4 rounded-lg h-10 hover:bg-white/80" 
-                onClick={() => setLocation('/')}
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Zurück zur Startseite
-              </Button>
-              
-              <h1 className="text-xl font-bold hidden md:block text-slate-800">UnfallRescue Assistant</h1>
-            </div>
-            
-            {isPremium && (
-              <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-full shadow-sm border border-slate-100">
-                <div className="h-5 w-5 rounded-full perplexity-gradient flex items-center justify-center">
-                  <Sparkles className="h-3 w-3 text-white" />
-                </div>
-                <span className="text-xs font-medium">Premium aktiv</span>
-              </div>
-            )}
-          </header>
+        <div className="max-w-4xl mx-auto">
+          <div className="flex items-center mb-6">
+            <Button 
+              variant="ghost" 
+              className="mr-auto" 
+              onClick={() => setLocation('/')}
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Zurück
+            </Button>
+          </div>
           
           {!isPremium && <PremiumBanner />}
           
@@ -234,17 +213,10 @@ export default function ClaimWizard() {
             showPremiumBadge={isPremium}
           />
           
-          <footer className="mt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
-            <p className="text-xs text-slate-500 max-w-xl">
-              Der UnfallRescue Assistant gibt eine Ersteinschätzung, ersetzt jedoch keine professionelle Rechtsberatung. 
-              Alle Informationen werden vertraulich behandelt.
-            </p>
-            
-            <div className="flex items-center gap-4">
-              <Button variant="ghost" size="sm" className="text-xs text-slate-500">Datenschutz</Button>
-              <Button variant="ghost" size="sm" className="text-xs text-slate-500">Nutzungsbedingungen</Button>
-            </div>
-          </footer>
+          <p className="text-xs text-slate-500 text-center mt-6">
+            Der UnfallRescue Assistant gibt eine Ersteinschätzung, ersetzt jedoch keine professionelle Rechtsberatung. 
+            Alle Informationen werden vertraulich behandelt.
+          </p>
         </div>
       </div>
     </section>

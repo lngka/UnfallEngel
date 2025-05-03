@@ -60,7 +60,7 @@ export default function ChatMessage({ message, isLast }: ChatMessageProps) {
   return (
     <div
       className={cn(
-        "px-6 py-6 flex items-start gap-4 md:gap-6",
+        "py-6 flex items-start gap-4 md:gap-6",
         isUser ? "bg-white" : "bg-slate-50",
         isLast && !isUser && "animate-in fade-in"
       )}
@@ -69,10 +69,10 @@ export default function ChatMessage({ message, isLast }: ChatMessageProps) {
         {/* Avatar */}
         <Avatar 
           className={cn(
-            "h-9 w-9 select-none shadow-sm",
+            "h-8 w-8 sm:h-9 sm:w-9 select-none border",
             isUser 
-              ? "bg-slate-100 text-slate-700 border-0" 
-              : "perplexity-gradient text-white border-0"
+              ? "bg-white text-slate-700 border-slate-200" 
+              : "bg-primary text-white border-primary"
           )}
         >
           {isUser ? (
@@ -83,17 +83,17 @@ export default function ChatMessage({ message, isLast }: ChatMessageProps) {
         </Avatar>
       </div>
       
-      <div className="flex-1 space-y-2.5 overflow-hidden pt-1">
+      <div className="flex-1 space-y-2 overflow-hidden">
         {/* Message header with sender and actions */}
         <div className="flex items-center justify-between">
-          <div className="font-medium text-sm text-slate-700">
+          <div className="font-medium text-sm">
             {isUser ? 'Sie' : 'UnfallRescue Assistant'}
           </div>
           {!isUser && (
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 px-2 rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-100"
+              className="h-7 px-2 rounded-full text-slate-500 hover:text-slate-700"
               onClick={handleCopy}
             >
               {copied ? (
@@ -109,12 +109,9 @@ export default function ChatMessage({ message, isLast }: ChatMessageProps) {
         </div>
         
         {/* Message content */}
-        <div className={cn(
-          "prose prose-slate max-w-none text-slate-700",
-          "prose-p:leading-relaxed prose-pre:p-0 prose-headings:font-semibold"
-        )}>
+        <div className="prose prose-slate prose-p:leading-relaxed prose-pre:p-0 max-w-none">
           {isUser ? (
-            <p className="whitespace-pre-wrap text-base">{message.content}</p>
+            <p className="whitespace-pre-wrap">{message.content}</p>
           ) : (
             <div className="whitespace-pre-wrap break-words">
               <Markdown 

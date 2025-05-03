@@ -64,32 +64,30 @@ export default function ChatInput({
       className={cn("relative flex items-end space-x-2", className)}
     >
       <div className="relative flex-1">
-        <div className="perplexity-input relative overflow-hidden">
-          <Textarea
-            ref={textareaRef}
-            value={input}
-            onChange={handleInputChange}
-            onKeyDown={handleKeyDown}
-            placeholder={placeholder}
-            disabled={isLoading}
-            className="pr-12 resize-none min-h-[56px] max-h-[200px] rounded-xl border-0 focus-visible:ring-0 focus-visible:ring-offset-0 py-3.5 shadow-none"
-            rows={1}
-          />
-          
-          <Button 
-            type="submit"
-            size="sm"
-            disabled={!input.trim() || isLoading}
-            className="absolute bottom-2 right-2 h-8 w-8 rounded-lg p-0 bg-primary hover:bg-primary/90 text-white"
-          >
-            {isLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Send className="h-4 w-4" />
-            )}
-            <span className="sr-only">Senden</span>
-          </Button>
-        </div>
+        <Textarea
+          ref={textareaRef}
+          value={input}
+          onChange={handleInputChange}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholder}
+          disabled={isLoading}
+          className="pr-12 resize-none min-h-[56px] max-h-[200px] rounded-xl border-slate-200 focus:border-primary/50 shadow-sm py-3"
+          rows={1}
+        />
+        
+        <Button 
+          type="submit"
+          size="sm"
+          disabled={!input.trim() || isLoading}
+          className="absolute bottom-1.5 right-1.5 h-8 w-8 rounded-lg p-0"
+        >
+          {isLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Send className="h-4 w-4" />
+          )}
+          <span className="sr-only">Senden</span>
+        </Button>
       </div>
     </form>
   );
