@@ -11,7 +11,7 @@ export default function Footer() {
               <div className="bg-primary text-white p-1.5 rounded-lg">
                 <ShieldPlus className="w-5 h-5" />
               </div>
-              <span className="text-white text-xl font-bold tracking-tight">UnfallRescue</span>
+              <span className="text-white text-xl font-bold tracking-tight">UnfallEngel</span>
             </div>
             <p className="text-slate-400 leading-relaxed mb-6 max-w-md">
               Wir helfen Unfallopfern mit innovativer Technologie, ihre rechtmäßigen Ansprüche schnell, unkompliziert und mit maximaler Erfolgsquote durchzusetzen.
@@ -63,7 +63,7 @@ export default function Footer() {
               </li>
               <li className="flex items-center text-slate-400">
                 <Mail className="w-5 h-5 mr-3 text-primary" />
-                <a href="mailto:info@unfallrescue.de" className="hover:text-secondary transition-colors">info@unfallrescue.de</a>
+                <a href="mailto:info@unfallengel.de" className="hover:text-secondary transition-colors">info@unfallengel.de</a>
               </li>
               <li className="flex items-center text-slate-400">
                 <Phone className="w-5 h-5 mr-3 text-primary" />
@@ -75,7 +75,7 @@ export default function Footer() {
         
         <div className="border-t border-slate-800 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center">
           <div className="text-sm text-slate-500 mb-4 md:mb-0">
-            © {new Date().getFullYear()} UnfallRescue GmbH. Alle Rechte vorbehalten.
+            © {new Date().getFullYear()} UnfallEngel GmbH. Alle Rechte vorbehalten.
           </div>
           <div className="flex space-x-6">
             <a href="#" className="text-sm text-slate-500 hover:text-slate-300 transition-colors">Datenschutz</a>

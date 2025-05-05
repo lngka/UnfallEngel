@@ -10,7 +10,7 @@ export default function Header() {
           <div className="bg-primary text-white p-1.5 rounded-lg">
             <ShieldPlus className="w-5 h-5" />
           </div>
-          <span className="text-primary text-2xl font-bold tracking-tight">UnfallRescue</span>
+          <span className="text-primary text-2xl font-bold tracking-tight">UnfallEngel</span>
         </Link>
         <nav>
           <ul className="hidden md:flex gap-8">

@@ -123,7 +123,7 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
               }}
             />
           </div>
-          <h2 className="text-lg font-semibold">UnfallRescue Assistant</h2>
+          <h2 className="text-lg font-semibold">UnfallEngel Assistant</h2>
         </div>
         <div className="flex items-center gap-2">
           {hasConversation && (
@@ -185,7 +185,7 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.3 }}
               >
-                UnfallRescue Assistant
+                UnfallEngel Assistant
               </motion.h3>
               <motion.p 
                 className="text-slate-600 max-w-md mb-6"
