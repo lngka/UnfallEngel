@@ -243,71 +243,85 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
         )}
         
         {/* Legal Sources Display (only show for assistant messages when typing is complete) */}
-        {!isUser && isTypingComplete && legalSources && 
-         ((legalSources.cases?.length > 0) || (legalSources.bases?.length > 0)) && (
-          <motion.div 
-            className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.3, duration: 0.5 }}
-          >
-            <div className="flex flex-wrap gap-2 mt-1">
-              <div className="w-full flex items-center gap-1 text-xs text-slate-500 mb-2">
-                <BookOpenText className="h-3.5 w-3.5" />
-                <span>Relevante rechtliche Quellen:</span>
-              </div>
-              
-              <TooltipProvider>
-                {/* Legal Cases */}
-                {legalSources.cases && legalSources.cases.slice(0, 3).map((source, idx) => (
-                  <Tooltip key={`case-${idx}`}>
-                    <TooltipTrigger asChild>
+        {!isUser && isTypingComplete && legalSources && (
+          (() => {
+            // Helper function to check if we have legal sources to display
+            const hasCases = legalSources.cases && legalSources.cases.length > 0;
+            const hasBases = legalSources.bases && legalSources.bases.length > 0;
+            
+            if (!hasCases && !hasBases) return null;
+            
+            // Calculate additional sources for badge
+            const casesCount = hasCases ? legalSources.cases.length : 0;
+            const basesCount = hasBases ? legalSources.bases.length : 0;
+            const additionalSources = Math.max(0, (casesCount - 3) + Math.max(0, basesCount - 2));
+            
+            return (
+              <motion.div 
+                className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.3, duration: 0.5 }}
+              >
+                <div className="flex flex-wrap gap-2 mt-1">
+                  <div className="w-full flex items-center gap-1 text-xs text-slate-500 mb-2">
+                    <BookOpenText className="h-3.5 w-3.5" />
+                    <span>Relevante rechtliche Quellen:</span>
+                  </div>
+                  
+                  <TooltipProvider>
+                    {/* Legal Cases */}
+                    {hasCases && legalSources.cases.slice(0, 3).map((source, idx) => (
+                      <Tooltip key={`case-${idx}`}>
+                        <TooltipTrigger asChild>
+                          <Badge 
+                            variant="outline"
+                            className="cursor-pointer bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200 text-xs py-1 px-2 flex items-center transition-colors"
+                          >
+                            <FileText className="h-3 w-3 mr-1.5 flex-shrink-0" />
+                            <span className="truncate">{source.title.split(' - ')[0]}</span>
+                          </Badge>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-sm">
+                          <p className="font-semibold text-sm">{source.title}</p>
+                          {source.court && <p className="text-xs text-slate-500 mt-1">{source.court}</p>}
+                        </TooltipContent>
+                      </Tooltip>
+                    ))}
+                    
+                    {/* Legal Bases */}
+                    {hasBases && legalSources.bases.slice(0, 2).map((source, idx) => (
+                      <Tooltip key={`base-${idx}`}>
+                        <TooltipTrigger asChild>
+                          <Badge 
+                            variant="outline"
+                            className="cursor-pointer bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-200 text-xs py-1 px-2 flex items-center transition-colors"
+                          >
+                            <BookOpenText className="h-3 w-3 mr-1.5 flex-shrink-0" />
+                            <span className="truncate">{source.title.split(' (')[0]}</span>
+                          </Badge>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-sm">
+                          <p className="font-semibold text-sm">{source.title}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    ))}
+                    
+                    {/* Show more badge if needed */}
+                    {additionalSources > 0 && (
                       <Badge 
-                        variant="outline"
-                        className="cursor-pointer bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200 text-xs py-1 px-2 flex items-center transition-colors"
+                        variant="outline" 
+                        className="bg-slate-50 hover:bg-slate-100 text-slate-500 text-xs py-1 px-2 flex items-center transition-colors"
                       >
-                        <FileText className="h-3 w-3 mr-1.5 flex-shrink-0" />
-                        <span className="truncate">{source.title.split(' - ')[0]}</span>
+                        <Info className="h-3 w-3 mr-1.5 flex-shrink-0" />
+                        <span>+{additionalSources} weitere</span>
                       </Badge>
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-sm">
-                      <p className="font-semibold text-sm">{source.title}</p>
-                      {source.court && <p className="text-xs text-slate-500 mt-1">{source.court}</p>}
-                    </TooltipContent>
-                  </Tooltip>
-                ))}
-                
-                {/* Legal Bases */}
-                {legalSources.bases && legalSources.bases.slice(0, 2).map((source, idx) => (
-                  <Tooltip key={`base-${idx}`}>
-                    <TooltipTrigger asChild>
-                      <Badge 
-                        variant="outline"
-                        className="cursor-pointer bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-200 text-xs py-1 px-2 flex items-center transition-colors"
-                      >
-                        <BookOpenText className="h-3 w-3 mr-1.5 flex-shrink-0" />
-                        <span className="truncate">{source.title.split(' (')[0]}</span>
-                      </Badge>
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-sm">
-                      <p className="font-semibold text-sm">{source.title}</p>
-                    </TooltipContent>
-                  </Tooltip>
-                ))}
-                
-                {/* Show more badge if needed */}
-                {((legalSources.cases?.length > 3) || (legalSources.bases?.length > 2)) && (
-                  <Badge 
-                    variant="outline" 
-                    className="bg-slate-50 hover:bg-slate-100 text-slate-500 text-xs py-1 px-2 flex items-center transition-colors"
-                  >
-                    <Info className="h-3 w-3 mr-1.5 flex-shrink-0" />
-                    <span>+{Math.max(0, ((legalSources.cases?.length || 0) - 3) + Math.max(0, (legalSources.bases?.length || 0) - 2))} weitere</span>
-                  </Badge>
-                )}
-              </TooltipProvider>
-            </div>
-          </motion.div>
+                    )}
+                  </TooltipProvider>
+                </div>
+              </motion.div>
+            );
+          })()
         )}
       </div>
     </motion.div>

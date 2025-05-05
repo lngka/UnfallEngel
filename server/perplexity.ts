@@ -143,10 +143,19 @@ export async function completeChatWithPerplexity(
       presence_penalty: 0,
       frequency_penalty: 1,
       // Enable search for better responses
-      search_domain_filter: ["google.de", "dejure.org", "anwalt.de", "bundesrecht.juris.de"],
+      search: true, // Explicitly enable search
+      search_domain_filter: ["dejure.org", "anwalt.de", "bundesrecht.juris.de", "bmj.de", "gesetze-im-internet.de"],
       return_citations: true,
-      search_recency_filter: "year"
+      search_recency_filter: "year",
+      search_enable_reasoning: true // Enable reasoning with search results
     };
+    
+    console.log('Sending request to Perplexity API:', {
+      model,
+      messages: sanitizedMessages.map(m => ({ role: m.role, content: m.content.substring(0, 50) + '...' })), // Truncate for logging
+      search: true,
+      return_citations: true
+    });
     
     if (stream) {
       // Handle streaming response
@@ -309,11 +318,29 @@ export async function completeChatWithPerplexity(
       }
       
       // Add legal sources to the response
-      const enhancedResponse = Object.assign({}, data, {
+      console.log('Enhanced response with legal sources:', { legalSources });
+      
+      // Adapt response format to match what the client expects (with choices array)
+      const enhancedResponse = {
+        id: data.id || `perplexity-${Date.now()}`,
+        model: data.model || 'llama-3.1-sonar-small-128k-online',
+        choices: [
+          {
+            message: {
+              role: 'assistant',
+              content: data.choices && data.choices[0] && data.choices[0].message 
+                ? data.choices[0].message.content
+                : (data.choices ? data.choices[0].text : 'No response generated.')
+            },
+            finish_reason: 'stop'
+          }
+        ],
         metadata: {
           legalSources
-        }
-      });
+        },
+        // Include original citations
+        citations: data.citations || []
+      };
       
       res.json(enhancedResponse);
     }
