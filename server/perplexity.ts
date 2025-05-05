@@ -142,12 +142,33 @@ export async function completeChatWithPerplexity(
       stream,
       presence_penalty: 0,
       frequency_penalty: 1,
-      // Enable search for better responses
-      search: true, // Explicitly enable search
-      search_domain_filter: ["dejure.org", "anwalt.de", "bundesrecht.juris.de", "bmj.de", "gesetze-im-internet.de"],
+      // Enable search with enhanced settings for more sources
+      search: true,
+      // Expand domain filter to include more legal sources
+      search_domain_filter: [
+        "dejure.org", 
+        "anwalt.de", 
+        "bundesrecht.juris.de", 
+        "bmj.de", 
+        "gesetze-im-internet.de",
+        "adac.de",
+        "bgb.de",
+        "advogarant.de",
+        "rechtsanwalt.com",
+        "deutscher-anwaltverein.de",
+        "rak.de",
+        "bfj.bund.de",
+        "verkehrsportal.de",
+        "unfallhilfe.de",
+        "anwaltauskunft.de"
+      ],
       return_citations: true,
       search_recency_filter: "year",
-      search_enable_reasoning: true // Enable reasoning with search results
+      search_enable_reasoning: true,
+      // Add additional parameters to encourage more comprehensive results
+      return_related_questions: true,  // Get more related topics
+      search_count: 10,  // Increase search count (if supported by API)
+      relevant_search_count: 10  // Request more relevant searches
     };
     
     console.log('Sending request to Perplexity API:', {

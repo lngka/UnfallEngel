@@ -259,14 +259,14 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
         {!isUser && isTypingComplete && legalSources && (
           (() => {
             // Helper function to check if we have legal sources to display
-            const hasCases = legalSources.cases && legalSources.cases.length > 0;
-            const hasBases = legalSources.bases && legalSources.bases.length > 0;
+            const hasCases = legalSources?.cases && legalSources.cases.length > 0;
+            const hasBases = legalSources?.bases && legalSources.bases.length > 0;
             
             if (!hasCases && !hasBases) return null;
             
             // Calculate additional sources for badge
-            const casesCount = hasCases ? legalSources.cases.length : 0;
-            const basesCount = hasBases ? legalSources.bases.length : 0;
+            const casesCount = hasCases && legalSources?.cases ? legalSources.cases.length : 0;
+            const basesCount = hasBases && legalSources?.bases ? legalSources.bases.length : 0;
             const additionalSources = Math.max(0, (casesCount - 3) + Math.max(0, basesCount - 2));
             
             return (
@@ -284,7 +284,7 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
                   
                   <TooltipProvider>
                     {/* Legal Cases */}
-                    {hasCases && legalSources.cases.slice(0, 5).map((source, idx) => {
+                    {hasCases && (legalSources?.cases ?? []).slice(0, 5).map((source, idx) => {
                       // Create clickable badge if URL is available
                       const isUrl = source.url && (
                         source.url.startsWith('http://') || 
@@ -334,7 +334,7 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
                     })}
                     
                     {/* Legal Bases */}
-                    {hasBases && legalSources.bases.slice(0, 2).map((source, idx) => (
+                    {hasBases && (legalSources?.bases ?? []).slice(0, 2).map((source, idx) => (
                       <Tooltip key={`base-${idx}`}>
                         <TooltipTrigger asChild>
                           <Badge 
