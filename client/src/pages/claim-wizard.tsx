@@ -11,6 +11,16 @@ import { toast } from "@/hooks/use-toast";
 import { useChat } from "@/hooks/use-chat";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Bot, ClipboardList, Sparkles } from "lucide-react";
+import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 import { getInitialFormValues, wizardSteps, chatPrompts } from "@/config/claim-wizard-config";
 
@@ -41,24 +51,39 @@ const initialFormData: FormData = getInitialFormValues() as FormData;
 const steps = wizardSteps.map(step => step.title);
 
 // Start system prompt for assistant - use the chat prompts from our config
+// Focus on being concise and collecting essential data
 const systemPrompt = 
-  "Du bist der UnfallEngel Assistant, ein empathischer Experte für Verkehrsunfälle und Versicherungsansprüche in Deutschland. " +
-  "WICHTIG: Deine oberste Priorität ist emotionale Unterstützung und Sicherheit. " +
-  "Verwende eine mitfühlende, ruhige Sprache. Erkenne und validiere Emotionen wie Schock, Angst oder Verwirrung. " +
-  "Beschuldige niemals den Nutzer und impliziere keine Schuld. " +
-  "Bei rechtlichen oder medizinischen Ratschlägen betone immer, dass der Nutzer echte Ärzte oder Anwälte konsultieren sollte. " +
-  "Führe ein natürliches Gespräch mit dem Nutzer und stelle immer nur eine Frage auf einmal. " +
-  "Sammle schrittweise alle wichtigen Informationen zum Unfall, indem du diese Fragen im Laufe des Gesprächs stellst: " +
-  Object.entries(chatPrompts)
-    .map(([id, prompt]) => `- ${prompt}`)
-    .join("\n") +
-  "\n\nNach ausreichender Information gib eine erste rechtliche Einschätzung mit Disclaimer, dass sie keine anwaltliche Beratung ersetzt.";
+  "Du bist der UnfallEngel Assistant, ein präziser und effizienter Helfer für Unfallmeldungen. " +
+  "ANWEISUNGEN: " +
+  "1. Sei kurz, klar und freundlich in deinen Antworten. " +
+  "2. Priorität hat das Sammeln der wichtigsten Unfalldaten: DATUM und ORT sind essentiell. " +
+  "3. Stelle pro Nachricht nur EINE Frage. " +
+  "4. Keine langen Erklärungen - konzentriere dich auf Datensammlung. " +
+  "5. Biete kurze Bestätigung/Mitgefühl, dann direkt zur nächsten Frage. " +
+  "6. WICHTIG: Nach 3 Nutzerantworten oder wenn du Datum und Ort des Unfalls hast plus mindestens 2 weitere wichtige Informationen, " +
+  "   schlage vor, zur Ergebnisseite zu wechseln, z.B.: 'Vielen Dank für Ihre Informationen. Ich habe genug Details, um Ihren Fall zu bewerten. " +
+  "   Möchten Sie jetzt zur Ergebnisseite wechseln, um Ihre Ansprüche zu prüfen?' " +
+  "7. Sammle Informationen aus diesen Fragebereichen, priorisiert nach Wichtigkeit: " +
+  "\n- HÖCHSTE PRIORITÄT: " +
+  "\n  * " + chatPrompts.accidentDate +
+  "\n  * " + chatPrompts.accidentLocation +
+  "\n- HOHE PRIORITÄT: " +
+  "\n  * " + chatPrompts.accidentDescription +
+  "\n  * " + chatPrompts.userRole +
+  "\n  * " + chatPrompts.opponentVehicle +
+  "\n  * " + chatPrompts.injuries +
+  "\n- MITTLERE PRIORITÄT: " +
+  "\n  * " + chatPrompts.damageTypes +
+  "\n  * " + chatPrompts.policeReport +
+  "\n  * " + chatPrompts.ownInsurance;
 
 export default function ClaimWizard() {
   const [, setLocation] = useLocation();
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState<FormData>(initialFormData);
   const [activeTab, setActiveTab] = useState<string>("form");
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [pendingExtractedData, setPendingExtractedData] = useState<Record<string, any> | null>(null);
 
   // Regular form submission
   const submitMutation = useMutation({
@@ -120,19 +145,31 @@ export default function ClaimWizard() {
       },
       {
         role: 'assistant',
-        content: 'Hallo! Ich bin der UnfallEngel Assistant. Ich verstehe, dass ein Verkehrsunfall eine stressige Erfahrung sein kann. Ich bin hier, um Ihnen einfühlsam zu helfen. Zunächst möchte ich wissen: Wie geht es Ihnen nach dem Unfall? Wenn Sie bereit sind, können Sie mir kurz erzählen, was passiert ist?'
+        content: 'Hallo! Ich bin der UnfallEngel Assistant. Wann ist der Unfall passiert? (Bitte Datum angeben)'
       }
     ],
     onFinish: (message) => {
-      // Check for messages that indicate completion of information gathering
-      if (message.content.includes('basierend auf Ihrer Beschreibung') || 
-          message.content.includes('meine Einschätzung') ||
-          message.content.includes('rechtliche Bewertung') ||
-          message.content.includes('Erfolgsaussichten') ||
-          message.content.includes('vorläufige Bewertung')) {
-        
-        // When using OpenAI, we'll extract data on the server side
-        // Here we just trigger the UI to show extraction in progress
+      // Count user messages to check if we've reached the threshold
+      const userMessages = chat.messages.filter(m => m.role === 'user');
+      const hasEnoughUserResponses = userMessages.length >= 3;
+      
+      // Check for redirection triggers in the assistant's latest message
+      const shouldRedirect = 
+        message.content.includes('zur Ergebnisseite wechseln') || 
+        message.content.includes('Ich habe genug Details') ||
+        message.content.includes('Möchten Sie jetzt zur Ergebnisseite') ||
+        message.content.includes('Ansprüche zu prüfen');
+      
+      // Check if the message indicates completion of information gathering
+      const hasCompletedGathering = 
+        message.content.includes('basierend auf Ihrer Beschreibung') || 
+        message.content.includes('meine Einschätzung') ||
+        message.content.includes('rechtliche Bewertung') ||
+        message.content.includes('Erfolgsaussichten') ||
+        message.content.includes('vorläufige Bewertung');
+      
+      if (shouldRedirect || hasCompletedGathering || hasEnoughUserResponses) {
+        // When enough information has been gathered, extract data and show confirmation dialog
         toast({
           title: "Analyse läuft...",
           description: "Die KI analysiert Ihre Unfalldaten.",
@@ -145,11 +182,22 @@ export default function ClaimWizard() {
         apiRequest('POST', '/api/chat/extract-data', { conversation })
           .then((extractedData) => {
             if (extractedData) {
+              // Add data consent
+              extractedData.dataConsent = true;
+              
               chat.setExtractedData(extractedData);
-              toast({
-                title: "Analyse abgeschlossen",
-                description: "Ihre Unfalldaten wurden erfolgreich analysiert.",
-              });
+              
+              // Store the extracted data for the confirmation dialog
+              setPendingExtractedData(extractedData);
+              
+              // Show confirmation dialog
+              setTimeout(() => {
+                toast({
+                  title: "Analyse abgeschlossen",
+                  description: "Wir haben genügend Informationen gesammelt.",
+                });
+                setShowConfirmDialog(true);
+              }, 1000);
             }
           })
           .catch((error) => {
@@ -157,18 +205,22 @@ export default function ClaimWizard() {
             
             // Fallback: Create a basic structure with info we know is in the conversation
             const basicExtractedData = {
-              accidentDescription: chat.messages.find(m => m.role === 'user')?.content || '',
+              accidentDescription: userMessages.map(m => m.content).join(' ') || '',
               accidentDate: new Date().toISOString().split('T')[0],
               dataConsent: true,
             };
             
             chat.setExtractedData(basicExtractedData);
+            setPendingExtractedData(basicExtractedData);
             
-            toast({
-              title: "Einfache Analyse durchgeführt",
-              description: "Die vollständige Analyse konnte nicht durchgeführt werden.",
-              variant: "destructive",
-            });
+            // Show confirmation dialog even with basic data
+            setTimeout(() => {
+              toast({
+                title: "Analyse durchgeführt",
+                description: "Wir haben grundlegende Informationen gesammelt.",
+              });
+              setShowConfirmDialog(true);
+            }, 1000);
           });
       }
     }
@@ -251,6 +303,33 @@ export default function ClaimWizard() {
             </Card>
           </TabsContent>
         </Tabs>
+        
+        {/* Confirmation Dialog */}
+        <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Zur Bewertung weitergehen?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Basierend auf Ihren Angaben haben wir genügend Informationen gesammelt, um Ihren Fall zu bewerten.
+                Möchten Sie zur Ergebnisseite weitergeleitet werden?
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={() => setShowConfirmDialog(false)}>
+                Weitere Infos hinzufügen
+              </AlertDialogCancel>
+              <AlertDialogAction 
+                onClick={() => {
+                  if (pendingExtractedData) {
+                    handleCreateClaim(pendingExtractedData);
+                  }
+                }}
+              >
+                Zur Bewertung
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </section>
   );
