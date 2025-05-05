@@ -401,7 +401,28 @@ export default function ClaimWizard() {
               <AlertDialogAction 
                 onClick={() => {
                   if (pendingExtractedData) {
-                    handleCreateClaim(pendingExtractedData);
+                    // For demo, skip claim creation and directly go to results
+                    const mockEvaluation = {
+                      success: true,
+                      eligibility: Math.random() > 0.2 ? "eligible" : "partial",
+                      possibleClaims: ["Sachschaden", "Schmerzensgeld"],
+                      assessment: "Ihr Fall hat gute Erfolgsaussichten.",
+                      nextSteps: "Kontaktieren Sie einen Anwalt zur weiteren Beratung."
+                    };
+                    
+                    // Store the evaluation result in localStorage to access it on the results page
+                    localStorage.setItem("evaluationResult", JSON.stringify({
+                      claimId: Math.floor(Math.random() * 1000),
+                      evaluationResult: mockEvaluation,
+                    }));
+                    
+                    toast({
+                      title: "Demo Mode",
+                      description: "Weiterleitung zur Ergebnisseite ohne Fallerstellung",
+                    });
+                    
+                    // Directly redirect to results page
+                    setLocation("/results");
                   }
                 }}
               >
