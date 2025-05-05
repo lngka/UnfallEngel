@@ -244,7 +244,7 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
         
         {/* Legal Sources Display (only show for assistant messages when typing is complete) */}
         {!isUser && isTypingComplete && legalSources && 
-         (legalSources.cases.length > 0 || legalSources.bases.length > 0) && (
+         ((legalSources.cases?.length > 0) || (legalSources.bases?.length > 0)) && (
           <motion.div 
             className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700"
             initial={{ opacity: 0 }}
@@ -259,7 +259,7 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
               
               <TooltipProvider>
                 {/* Legal Cases */}
-                {legalSources.cases.slice(0, 3).map((source, idx) => (
+                {legalSources.cases && legalSources.cases.slice(0, 3).map((source, idx) => (
                   <Tooltip key={`case-${idx}`}>
                     <TooltipTrigger asChild>
                       <Badge 
@@ -278,7 +278,7 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
                 ))}
                 
                 {/* Legal Bases */}
-                {legalSources.bases.slice(0, 2).map((source, idx) => (
+                {legalSources.bases && legalSources.bases.slice(0, 2).map((source, idx) => (
                   <Tooltip key={`base-${idx}`}>
                     <TooltipTrigger asChild>
                       <Badge 
@@ -296,13 +296,13 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
                 ))}
                 
                 {/* Show more badge if needed */}
-                {(legalSources.cases.length > 3 || legalSources.bases.length > 2) && (
+                {((legalSources.cases?.length > 3) || (legalSources.bases?.length > 2)) && (
                   <Badge 
                     variant="outline" 
                     className="bg-slate-50 hover:bg-slate-100 text-slate-500 text-xs py-1 px-2 flex items-center transition-colors"
                   >
                     <Info className="h-3 w-3 mr-1.5 flex-shrink-0" />
-                    <span>+{Math.max(0, (legalSources.cases.length - 3) + Math.max(0, legalSources.bases.length - 2))} weitere</span>
+                    <span>+{Math.max(0, ((legalSources.cases?.length || 0) - 3) + Math.max(0, (legalSources.bases?.length || 0) - 2))} weitere</span>
                   </Badge>
                 )}
               </TooltipProvider>

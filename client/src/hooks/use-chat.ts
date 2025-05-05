@@ -16,8 +16,8 @@ export interface LegalSource {
 }
 
 export interface ChatMetadata {
-  cases: LegalSource[];
-  bases: LegalSource[];
+  cases?: LegalSource[];
+  bases?: LegalSource[];
 }
 
 export interface ChatState {
