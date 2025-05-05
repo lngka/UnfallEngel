@@ -54,7 +54,13 @@ export const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   
-  // Get current user
+  // Temporarily disable real authentication for demo purposes
+  // Create a simulated user state instead of making real API calls
+  const user = null;
+  const error = null;
+  const isLoading = false;
+  
+  /* Actual authentication code - commented out for demo
   const {
     data: user,
     error,
@@ -63,10 +69,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryKey: ["/api/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
+  */
 
-  // Login mutation
+  // Login mutation (disabled for demo)
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
+      // For demo purposes, just simulate a successful login without making API call
+      toast({
+        title: "Demo Mode",
+        description: "Authentication is disabled for this demo",
+      });
+      
+      // Instead of actually logging in, return a simulated success response
+      return {
+        id: 1,
+        username: "demo_user",
+        email: "demo@example.com",
+        firstName: "Demo",
+        lastName: "User"
+      } as User;
+      
+      /* Real implementation - commented out for demo
       try {
         // Validate input
         loginSchema.parse(credentials);
@@ -78,12 +101,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         throw err;
       }
+      */
     },
     onSuccess: (user: User) => {
       queryClient.setQueryData(["/api/user"], user);
       toast({
-        title: "Login successful",
-        description: `Welcome back, ${user.username}!`,
+        title: "Demo Login", 
+        description: "UI demonstration only (no actual authentication)",
       });
     },
     onError: (error: Error) => {
@@ -95,9 +119,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   });
 
-  // Registration mutation
+  // Registration mutation (disabled for demo)
   const registerMutation = useMutation({
     mutationFn: async (userData: RegisterData) => {
+      // For demo purposes, just simulate a successful registration
+      toast({
+        title: "Demo Mode",
+        description: "Registration is disabled for this demo",
+      });
+      
+      // Return a simulated user without making API call
+      return {
+        id: 1,
+        username: userData.username || "demo_user",
+        email: userData.email || "demo@example.com",
+        firstName: userData.firstName || "Demo",
+        lastName: userData.lastName || "User"
+      } as User;
+      
+      /* Real implementation - commented out for demo
       try {
         // Validate input
         registerSchema.parse(userData);
@@ -109,12 +149,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         throw err;
       }
+      */
     },
     onSuccess: (user: User) => {
       queryClient.setQueryData(["/api/user"], user);
       toast({
-        title: "Registration successful",
-        description: `Welcome, ${user.username}!`,
+        title: "Demo Registration",
+        description: "UI demonstration only (no actual registration)",
       });
     },
     onError: (error: Error) => {
@@ -126,18 +167,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   });
 
-  // Logout mutation
+  // Logout mutation (disabled for demo)
   const logoutMutation = useMutation({
     mutationFn: async () => {
+      // For demo, just simulate a logout without making API call
+      toast({
+        title: "Demo Mode",
+        description: "Logout is disabled for this demo",
+      });
+      
+      /* Real implementation - commented out for demo
       await apiRequest("POST", "/api/logout");
+      */
     },
     onSuccess: () => {
       queryClient.setQueryData(["/api/user"], null);
       // Also invalidate user-specific data
       queryClient.invalidateQueries({ queryKey: ["/api/user/claims"] });
       toast({
-        title: "Logged out",
-        description: "You have been successfully logged out.",
+        title: "Demo Logout",
+        description: "UI demonstration only (no actual logout)",
       });
     },
     onError: (error: Error) => {
@@ -149,15 +198,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   });
 
-  // Password reset request mutation
+  // Password reset request mutation (disabled for demo)
   const requestPasswordResetMutation = useMutation({
     mutationFn: async ({ email }: { email: string }) => {
+      // For demo, just simulate a password reset without making API call
+      toast({
+        title: "Demo Mode",
+        description: "Password reset is disabled for this demo",
+      });
+      
+      /* Real implementation - commented out for demo
       await apiRequest("POST", "/api/request-password-reset", { email });
+      */
     },
     onSuccess: () => {
       toast({
-        title: "Password reset email sent",
-        description: "If an account with that email exists, you'll receive a password reset link shortly.",
+        title: "Demo Password Reset",
+        description: "UI demonstration only (no actual password reset)",
       });
     },
     onError: (error: Error) => {
