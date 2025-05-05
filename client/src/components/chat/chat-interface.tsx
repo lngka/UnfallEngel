@@ -45,8 +45,6 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
     }
   };
 
-  const hasConversation = messages.filter(m => m.role !== 'system').length > 0;
-
   // Animation variants
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -132,7 +130,7 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
           <h2 className="text-lg font-semibold">UnfallEngel Assistant</h2>
         </div>
         <div className="flex items-center gap-2">
-          {hasConversation && (
+          {messages.length > 2 && (
             <motion.div
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -189,194 +187,108 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
         className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent"
         variants={itemVariants}
       >
-        <AnimatePresence mode="wait">
-          {messages.length <= 2 ? (
-            <motion.div 
-              key="welcome"
-              className="flex flex-col items-center justify-center h-full text-center p-6"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.5 }}
-            >
-              <motion.div 
-                className="bg-primary/10 p-4 rounded-full mb-4"
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ 
-                  type: "spring",
-                  stiffness: 260,
-                  damping: 20,
-                  delay: 0.2
-                }}
-              >
-                <MessageCircle className="w-10 h-10 text-primary" />
-              </motion.div>
-              <motion.h3 
-                className="text-xl font-semibold mb-2"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.3 }}
-              >
-                UnfallEngel Assistant
-              </motion.h3>
-              <motion.p 
-                className="text-slate-600 max-w-md mb-6"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.4 }}
-              >
-                Beschreiben Sie uns Ihren Unfall, und wir helfen Ihnen, Ihre Ansprüche zu verstehen und die nächsten Schritte einzuleiten.
-              </motion.p>
-              <motion.div 
-                className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full max-w-lg"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.5 }}
-              >
-                <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                  <Button
-                    variant="outline"
-                    className="justify-start text-left w-full"
-                    onClick={() => chat.setInput("Ich hatte gestern einen Auffahrunfall. Was sollte ich jetzt tun?")}
-                  >
-                    Auffahrunfall
-                  </Button>
-                </motion.div>
-                <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                  <Button
-                    variant="outline"
-                    className="justify-start text-left w-full"
-                    onClick={() => chat.setInput("Ich wurde als Fahrradfahrer von einem Auto angefahren. Wer zahlt den Schaden?")}
-                  >
-                    Fahrradunfall
-                  </Button>
-                </motion.div>
-                <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                  <Button
-                    variant="outline"
-                    className="justify-start text-left w-full"
-                    onClick={() => chat.setInput("Ein Fußgänger ist mir ins Auto gelaufen. Wer trägt die Schuld?")}
-                  >
-                    Fußgängerunfall
-                  </Button>
-                </motion.div>
-                <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                  <Button
-                    variant="outline"
-                    className="justify-start text-left w-full"
-                    onClick={() => chat.setInput("Mein Auto wurde auf dem Parkplatz beschädigt, der Verursacher ist geflüchtet.")}
-                  >
-                    Parkplatzunfall
-                  </Button>
-                </motion.div>
-              </motion.div>
-            </motion.div>
-          ) : (
-            <motion.div 
-              key="conversation"
-              className="divide-y"
+        <motion.div 
+          key="conversation"
+          className="divide-y"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.3 }}
+        >
+          {messages.filter(m => m.role !== 'system').map((message, index) => (
+            <ChatMessage
+              key={index}
+              message={message}
+              isLast={index === messages.filter(m => m.role !== 'system').length - 1}
+              legalSources={legalSources}
+            />
+          ))}
+          
+          {/* Loading indicator for when waiting for a response */}
+          {isLoading && (
+            <motion.div
+              className="py-6 px-6 flex items-start gap-4 md:gap-6 relative"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
               transition={{ duration: 0.3 }}
             >
-              {messages.filter(m => m.role !== 'system').map((message, index) => (
-                <ChatMessage
-                  key={index}
-                  message={message}
-                  isLast={index === messages.filter(m => m.role !== 'system').length - 1}
-                  legalSources={legalSources}
-                />
-              ))}
-              
-              {/* Loading indicator for when waiting for a response */}
-              {isLoading && (
-                <motion.div
-                  className="py-6 px-6 flex items-start gap-4 md:gap-6 relative"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.3 }}
+              <div className="flex-shrink-0 h-8 w-8 sm:h-10 sm:w-10">
+                <motion.div 
+                  className="h-8 w-8 sm:h-10 sm:w-10 bg-primary text-white rounded-full border border-primary flex items-center justify-center"
+                  animate={{ 
+                    scale: [1, 1.05, 1],
+                    boxShadow: [
+                      "0 0 0 0 rgba(59, 130, 246, 0.5)",
+                      "0 0 0 8px rgba(59, 130, 246, 0)",
+                      "0 0 0 0 rgba(59, 130, 246, 0)"
+                    ]
+                  }}
+                  transition={{ 
+                    duration: 2,
+                    repeat: Infinity,
+                    ease: "easeInOut" 
+                  }}
                 >
-                  <div className="flex-shrink-0 h-8 w-8 sm:h-10 sm:w-10">
-                    <motion.div 
-                      className="h-8 w-8 sm:h-10 sm:w-10 bg-primary text-white rounded-full border border-primary flex items-center justify-center"
-                      animate={{ 
-                        scale: [1, 1.05, 1],
-                        boxShadow: [
-                          "0 0 0 0 rgba(59, 130, 246, 0.5)",
-                          "0 0 0 8px rgba(59, 130, 246, 0)",
-                          "0 0 0 0 rgba(59, 130, 246, 0)"
-                        ]
-                      }}
-                      transition={{ 
-                        duration: 2,
-                        repeat: Infinity,
-                        ease: "easeInOut" 
-                      }}
-                    >
-                      <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center text-xs font-semibold">E</div>
-                    </motion.div>
-                  </div>
-                  
-                  <div className="flex-1 space-y-2 overflow-hidden">
-                    <div className="flex items-center">
-                      <span className="font-medium">UnfallEngel Assistant</span>
-                      <span className="text-xs text-slate-500 ml-2">schreibt...</span>
-                    </div>
-                    
-                    <div className="flex items-center h-6">
-                      <motion.div 
-                        className="h-2 w-2 bg-primary/70 rounded-full mr-1"
-                        animate={{ 
-                          scale: [1, 1.2, 1],
-                          opacity: [0.5, 1, 0.5] 
-                        }}
-                        transition={{ 
-                          duration: 1.5, 
-                          repeat: Infinity,
-                          repeatType: "loop",
-                          ease: "easeInOut",
-                          delay: 0
-                        }}
-                      />
-                      <motion.div 
-                        className="h-2 w-2 bg-primary/70 rounded-full mr-1"
-                        animate={{ 
-                          scale: [1, 1.2, 1],
-                          opacity: [0.5, 1, 0.5] 
-                        }}
-                        transition={{ 
-                          duration: 1.5, 
-                          repeat: Infinity,
-                          repeatType: "loop",
-                          ease: "easeInOut",
-                          delay: 0.3
-                        }}
-                      />
-                      <motion.div 
-                        className="h-2 w-2 bg-primary/70 rounded-full"
-                        animate={{ 
-                          scale: [1, 1.2, 1],
-                          opacity: [0.5, 1, 0.5] 
-                        }}
-                        transition={{ 
-                          duration: 1.5, 
-                          repeat: Infinity,
-                          repeatType: "loop",
-                          ease: "easeInOut",
-                          delay: 0.6
-                        }}
-                      />
-                    </div>
-                  </div>
+                  <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center text-xs font-semibold">E</div>
                 </motion.div>
-              )}
+              </div>
               
-              <div ref={messagesEndRef} className="h-4" />
+              <div className="flex-1 space-y-2 overflow-hidden">
+                <div className="flex items-center">
+                  <span className="font-medium">UnfallEngel Assistant</span>
+                  <span className="text-xs text-slate-500 ml-2">schreibt...</span>
+                </div>
+                
+                <div className="flex items-center h-6">
+                  <motion.div 
+                    className="h-2 w-2 bg-primary/70 rounded-full mr-1"
+                    animate={{ 
+                      scale: [1, 1.2, 1],
+                      opacity: [0.5, 1, 0.5] 
+                    }}
+                    transition={{ 
+                      duration: 1.5, 
+                      repeat: Infinity,
+                      repeatType: "loop",
+                      ease: "easeInOut",
+                      delay: 0
+                    }}
+                  />
+                  <motion.div 
+                    className="h-2 w-2 bg-primary/70 rounded-full mr-1"
+                    animate={{ 
+                      scale: [1, 1.2, 1],
+                      opacity: [0.5, 1, 0.5] 
+                    }}
+                    transition={{ 
+                      duration: 1.5, 
+                      repeat: Infinity,
+                      repeatType: "loop",
+                      ease: "easeInOut",
+                      delay: 0.3
+                    }}
+                  />
+                  <motion.div 
+                    className="h-2 w-2 bg-primary/70 rounded-full"
+                    animate={{ 
+                      scale: [1, 1.2, 1],
+                      opacity: [0.5, 1, 0.5] 
+                    }}
+                    transition={{ 
+                      duration: 1.5, 
+                      repeat: Infinity,
+                      repeatType: "loop",
+                      ease: "easeInOut",
+                      delay: 0.6
+                    }}
+                  />
+                </div>
+              </div>
             </motion.div>
           )}
-        </AnimatePresence>
+          
+          <div ref={messagesEndRef} className="h-4" />
+        </motion.div>
       </motion.div>
 
       {/* Generated evaluation - shown if data is extracted */}
