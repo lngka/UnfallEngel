@@ -172,7 +172,8 @@ export function useChat({
             cases: response.citations.map((citation: string, index: number) => ({
               id: `citation-${index}`,
               title: citation,
-              court: 'Web-Quelle'
+              court: 'Web-Quelle',
+              url: citation // Include the URL for making it clickable
             })),
             bases: []
           };

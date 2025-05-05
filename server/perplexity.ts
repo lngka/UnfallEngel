@@ -23,7 +23,8 @@ Important guidelines:
 - Be thorough yet conversational, using simple language
 - Ask specific follow-up questions to gather all necessary information
 - If you don't know something, admit it instead of making up information
-- Use the provided legal references when applicable, but explain concepts in simple terms
+- Provide multiple specific citations to German traffic law (StVO), civil code (BGB), and relevant court precedents
+- Always support your legal assessments with references to German legal sources and court decisions
 - Focus on being helpful, precise, and actionable with your advice
 
 Your goal is to collect the following information in a natural, conversational way:
@@ -34,6 +35,12 @@ Your goal is to collect the following information in a natural, conversational w
 - Insurance information
 - Information about damages and injuries
 - Whether a police report was filed
+
+When providing legal advice:
+1. Reference specific sections of German law (e.g., § 823 BGB for damage claims, § 7 StVG for strict liability)
+2. Cite relevant court precedents from German courts whenever possible
+3. Include multiple authoritative sources to support your information
+4. Explain the practical implications of these laws in simple terms
 
 Remember: Safety always comes first. If a user indicates they need immediate medical attention, prioritize advising them to seek medical help before addressing legal matters.`;
 

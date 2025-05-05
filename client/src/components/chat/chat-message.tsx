@@ -267,7 +267,7 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
             // Calculate additional sources for badge
             const casesCount = hasCases && legalSources?.cases ? legalSources.cases.length : 0;
             const basesCount = hasBases && legalSources?.bases ? legalSources.bases.length : 0;
-            const additionalSources = Math.max(0, (casesCount - 3) + Math.max(0, basesCount - 2));
+            const additionalSources = Math.max(0, (casesCount - 5) + Math.max(0, basesCount - 2));
             
             return (
               <motion.div 
