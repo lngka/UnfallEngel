@@ -12,6 +12,8 @@ import { useChat } from "@/hooks/use-chat";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Bot, ClipboardList, Sparkles } from "lucide-react";
 
+import { getInitialFormValues, wizardSteps, chatPrompts } from "@/config/claim-wizard-config";
+
 export type FormData = {
   accidentDate: string;
   accidentLocation: string;
@@ -32,35 +34,13 @@ export type FormData = {
   dataConsent: boolean;
 };
 
-const initialFormData: FormData = {
-  accidentDate: "",
-  accidentLocation: "",
-  accidentDescription: "",
-  userRole: "driver",
-  opponentVehicle: "",
-  vehicleCount: "2",
-  ownInsurance: "",
-  ownPolicyNumber: "",
-  opponentInsurance: "",
-  policeReport: "no",
-  damageTypes: [],
-  damageEstimate: "",
-  injuries: "no",
-  injuryTypes: [],
-  treatment: "none",
-  dataConsent: false,
-};
+// Get initial form values from our configuration
+const initialFormData: FormData = getInitialFormValues() as FormData;
 
-const steps = [
-  "Unfalldaten",
-  "Beteiligte",
-  "Versicherung",
-  "Schäden",
-  "Verletzungen",
-  "Fotos",
-];
+// Extract step titles from our configuration
+const steps = wizardSteps.map(step => step.title);
 
-// Start system prompt for assistant
+// Start system prompt for assistant - use the chat prompts from our config
 const systemPrompt = 
   "Du bist der UnfallEngel Assistant, ein empathischer Experte für Verkehrsunfälle und Versicherungsansprüche in Deutschland. " +
   "WICHTIG: Deine oberste Priorität ist emotionale Unterstützung und Sicherheit. " +
@@ -68,10 +48,11 @@ const systemPrompt =
   "Beschuldige niemals den Nutzer und impliziere keine Schuld. " +
   "Bei rechtlichen oder medizinischen Ratschlägen betone immer, dass der Nutzer echte Ärzte oder Anwälte konsultieren sollte. " +
   "Führe ein natürliches Gespräch mit dem Nutzer und stelle immer nur eine Frage auf einmal. " +
-  "Sammle schrittweise alle wichtigen Informationen zum Unfall: " +
-  "Unfallhergang (schonend nachfragen), Datum, Ort, beteiligte Fahrzeuge, Versicherungen, " +
-  "Schäden, Verletzungen (besonders einfühlsam), Polizeibericht und Beweise. " +
-  "Nach ausreichender Information gib eine erste rechtliche Einschätzung mit Disclaimer, dass sie keine anwaltliche Beratung ersetzt.";
+  "Sammle schrittweise alle wichtigen Informationen zum Unfall, indem du diese Fragen im Laufe des Gesprächs stellst: " +
+  Object.entries(chatPrompts)
+    .map(([id, prompt]) => `- ${prompt}`)
+    .join("\n") +
+  "\n\nNach ausreichender Information gib eine erste rechtliche Einschätzung mit Disclaimer, dass sie keine anwaltliche Beratung ersetzt.";
 
 export default function ClaimWizard() {
   const [, setLocation] = useLocation();

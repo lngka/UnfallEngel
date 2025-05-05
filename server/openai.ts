@@ -186,35 +186,73 @@ export async function completeChatWithOpenAI(
   }
 }
 
+import { getAllQuestions } from '../client/src/config/claim-wizard-config';
+
 // Helper function to extract structured data from the conversation
 export async function extractDataFromConversation(messages: ChatMessage[]) {
   try {
+    // Generate extraction schema dynamically from our configuration
+    const questions = getAllQuestions();
+    const schemaFields: string[] = [];
+    
+    questions.forEach(question => {
+      let fieldType = '';
+      let fieldDescription = question.label;
+      let fieldOptions = '';
+      
+      switch (question.id) {
+        case 'accidentDate':
+          fieldType = '"YYYY-MM-DD"';
+          fieldDescription = 'Datum des Unfalls im ISO-Format, falls nicht genau bekannt, ungefähre Angabe';
+          break;
+        case 'userRole':
+          fieldType = '"driver|passenger|pedestrian"';
+          fieldDescription = 'Rolle des Nutzers';
+          break;
+        case 'vehicleCount':
+          fieldType = '"2|more"';
+          fieldDescription = 'Anzahl der beteiligten Fahrzeuge';
+          break;
+        case 'policeReport':
+        case 'injuries':
+          fieldType = '"yes|no"';
+          fieldDescription = question.label;
+          break;
+        case 'damageTypes':
+        case 'injuryTypes':
+        case 'possibleClaims':
+          fieldType = '[]';
+          fieldDescription = `Array mit ${question.label}`;
+          break;
+        case 'treatment':
+          fieldType = '"none|ambulant|hospital"';
+          fieldDescription = 'Art der Behandlung';
+          break;
+        case 'dataConsent':
+          fieldType = 'true';
+          fieldDescription = 'Zustimmung zur Datenverarbeitung, immer true';
+          break;
+        default:
+          fieldType = '""';
+          break;
+      }
+
+      schemaFields.push(`  "${question.id}": ${fieldType}, // ${fieldDescription}`);
+    });
+    
+    // Add evaluation fields that aren't in the form but are needed for results
+    schemaFields.push('  "eligibility": "", // Einschätzung der Erfolgsaussichten');
+    schemaFields.push('  "possibleClaims": [], // Mögliche Ansprüche');
+    schemaFields.push('  "assessment": "", // Bewertung des Falles');
+    schemaFields.push('  "nextSteps": "", // Empfohlene nächste Schritte');
+    
+    const extractionSchema = `{\n${schemaFields.join('\n')}\n}`;
+    
     const prompt = `
 Analysiere die folgende Konversation zwischen einem Benutzer und einem Assistenten über einen Verkehrsunfall. 
 Extrahiere alle relevanten Informationen in folgendes JSON-Format:
 
-{
-  "accidentDate": "YYYY-MM-DD", // Datum des Unfalls im ISO-Format, falls nicht genau bekannt, ungefähre Angabe
-  "accidentLocation": "", // Ort des Unfalls
-  "accidentDescription": "", // Beschreibung des Unfallhergangs
-  "userRole": "driver|passenger|pedestrian", // Rolle des Nutzers
-  "opponentVehicle": "", // Art des gegnerischen Fahrzeugs
-  "vehicleCount": "2|more", // Anzahl der beteiligten Fahrzeuge
-  "ownInsurance": "", // Eigene Versicherung
-  "ownPolicyNumber": "", // Eigene Versicherungsnummer
-  "opponentInsurance": "", // Versicherung des Gegners
-  "policeReport": "yes|no", // Wurde ein Polizeibericht erstellt
-  "damageTypes": [], // Array mit Schadensarten
-  "damageEstimate": "", // Geschätzter Schaden
-  "injuries": "yes|no", // Wurden Personen verletzt
-  "injuryTypes": [], // Art der Verletzungen
-  "treatment": "none|ambulant|hospital", // Art der Behandlung
-  "eligibility": "", // Einschätzung der Erfolgsaussichten
-  "possibleClaims": [], // Mögliche Ansprüche
-  "assessment": "", // Bewertung des Falles
-  "nextSteps": "", // Empfohlene nächste Schritte
-  "dataConsent": true // Zustimmung zur Datenverarbeitung, immer true
-}
+${extractionSchema}
 
 Fülle so viele Felder wie möglich basierend auf der Konversation. Für Felder ohne Information, verwende null oder leere Arrays.
 Achte besonders auf Datumsformate und die korrekte Zuordnung zu den Feldern.`;

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import * as z from "zod";
 import { FormData } from "@/pages/claim-wizard";
+import { generateValidationSchema } from "@/config/claim-wizard-config";
 
 // Import the individual step components
 import AccidentInfo from "./steps/accident-info";
@@ -14,27 +15,8 @@ import VehicleDamage from "./steps/vehicle-damage";
 import Injuries from "./steps/injuries";
 import Photos from "./steps/photos";
 
-// Schema for form validation
-const formSchema = z.object({
-  accidentDate: z.string().min(1, { message: "Bitte geben Sie das Datum des Unfalls an" }),
-  accidentLocation: z.string().min(1, { message: "Bitte geben Sie den Unfallort an" }),
-  accidentDescription: z.string().optional(),
-  userRole: z.enum(["driver", "passenger", "pedestrian"]),
-  opponentVehicle: z.string().min(1, { message: "Bitte wählen Sie das Fahrzeug des Unfallgegners" }),
-  vehicleCount: z.enum(["2", "more"]),
-  ownInsurance: z.string().optional(),
-  ownPolicyNumber: z.string().optional(),
-  opponentInsurance: z.string().optional(),
-  policeReport: z.enum(["yes", "no"]),
-  damageTypes: z.array(z.string()).min(1, { message: "Bitte wählen Sie mindestens einen Schadenstyp" }),
-  damageEstimate: z.string().min(1, { message: "Bitte wählen Sie den geschätzten Schadensumfang" }),
-  injuries: z.enum(["yes", "no"]),
-  injuryTypes: z.array(z.string()).optional(),
-  treatment: z.enum(["none", "ambulant", "hospital"]).optional(),
-  dataConsent: z.literal(true, {
-    errorMap: () => ({ message: "Sie müssen der Datenverarbeitung zustimmen, um fortzufahren" }),
-  }),
-});
+// Schema for form validation - generated from our configuration
+const formSchema = generateValidationSchema();
 
 interface WizardFormProps {
   formData: FormData;
