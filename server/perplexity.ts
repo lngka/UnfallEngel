@@ -284,36 +284,20 @@ export async function completeChatWithPerplexity(
       const citations: string[] = data.citations || [];
       let legalSources = null;
       
-      // If we have citations from Perplexity or our own relevant cases, include them in the response
-      if (citations.length > 0 || relevantCases.length > 0 || relevantBases.length > 0) {
-        // Map our relevant cases to the expected format
-        const mappedCases = relevantCases.map(c => ({
-          id: c.id,
-          title: c.title,
-          court: c.court || 'Unbekannt'
-        }));
-        
+      // Only use Perplexity citations - not our test data - per user request
+      if (citations.length > 0) {
         // Map citations from Perplexity to our format
         const citationCases = citations
-          .filter((citation: string) => 
-            citation.includes('juris') || 
-            citation.includes('dejure') || 
-            citation.includes('anwalt') || 
-            citation.includes('bgh') || 
-            citation.includes('olg')
-          )
           .map((citation: string, index: number) => ({
             id: `perplexity-citation-${index}`,
             title: citation,
-            court: 'Web-Quelle'
+            court: 'Web-Quelle',
+            url: citation // Include the URL for making it clickable
           }));
           
         legalSources = {
-          cases: [...mappedCases, ...citationCases],
-          bases: relevantBases.map(b => ({
-            id: b.id,
-            title: b.title
-          }))
+          cases: citationCases,
+          bases: []
         };
       }
       

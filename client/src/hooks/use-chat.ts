@@ -13,6 +13,7 @@ export interface LegalSource {
   id: string;
   title: string;
   court?: string;
+  url?: string;  // URL for clickable sources
 }
 
 export interface ChatMetadata {

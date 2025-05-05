@@ -284,23 +284,54 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
                   
                   <TooltipProvider>
                     {/* Legal Cases */}
-                    {hasCases && legalSources.cases.slice(0, 3).map((source, idx) => (
-                      <Tooltip key={`case-${idx}`}>
-                        <TooltipTrigger asChild>
-                          <Badge 
-                            variant="outline"
-                            className="cursor-pointer bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200 text-xs py-1 px-2 flex items-center transition-colors"
-                          >
-                            <FileText className="h-3 w-3 mr-1.5 flex-shrink-0" />
-                            <span className="truncate">{source.title.split(' - ')[0]}</span>
-                          </Badge>
-                        </TooltipTrigger>
-                        <TooltipContent className="max-w-sm">
-                          <p className="font-semibold text-sm">{source.title}</p>
-                          {source.court && <p className="text-xs text-slate-500 mt-1">{source.court}</p>}
-                        </TooltipContent>
-                      </Tooltip>
-                    ))}
+                    {hasCases && legalSources.cases.slice(0, 5).map((source, idx) => {
+                      // Create clickable badge if URL is available
+                      const isUrl = source.url && (
+                        source.url.startsWith('http://') || 
+                        source.url.startsWith('https://') ||
+                        source.url.startsWith('www.')
+                      );
+                      
+                      // Get a shortened display title
+                      const displayTitle = source.title.includes('http') 
+                        ? new URL(source.title).hostname.replace('www.', '')
+                        : source.title.split(' - ')[0];
+                        
+                      return (
+                        <Tooltip key={`case-${idx}`}>
+                          <TooltipTrigger asChild>
+                            {isUrl ? (
+                              <a 
+                                href={source.url} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                              >
+                                <Badge 
+                                  variant="outline"
+                                  className="cursor-pointer bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200 text-xs py-1 px-2 flex items-center transition-colors"
+                                >
+                                  <FileText className="h-3 w-3 mr-1.5 flex-shrink-0" />
+                                  <span className="truncate">{displayTitle}</span>
+                                </Badge>
+                              </a>
+                            ) : (
+                              <Badge 
+                                variant="outline"
+                                className="cursor-pointer bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200 text-xs py-1 px-2 flex items-center transition-colors"
+                              >
+                                <FileText className="h-3 w-3 mr-1.5 flex-shrink-0" />
+                                <span className="truncate">{displayTitle}</span>
+                              </Badge>
+                            )}
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-sm">
+                            <p className="font-semibold text-sm">{source.title}</p>
+                            {source.court && <p className="text-xs text-slate-500 mt-1">{source.court}</p>}
+                            {source.url && <p className="text-xs text-blue-500 mt-1 underline">{source.url}</p>}
+                          </TooltipContent>
+                        </Tooltip>
+                      );
+                    })}
                     
                     {/* Legal Bases */}
                     {hasBases && legalSources.bases.slice(0, 2).map((source, idx) => (
