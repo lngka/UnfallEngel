@@ -18,7 +18,8 @@ export default function Header() {
   const [location] = useLocation();
   
   // Check if we're on the homepage or a public page
-  const isHomePage = location === "/" || location === "/auth";
+  const isPublicPage = location === "/" || location === "/auth" || location === "/claim-wizard";
+  const isHomePage = location === "/";
   
   // Handle logout
   const handleLogout = () => {
@@ -43,24 +44,36 @@ export default function Header() {
         {/* Desktop menu */}
         <nav className="hidden md:block">
           <ul className="flex gap-8">
-            {isHomePage ? (
+            {isPublicPage ? (
               // Public navigation items
               <>
-                <li>
-                  <Link href="#wie-es-funktioniert" className="text-slate-700 hover:text-primary text-sm font-medium transition-colors">
-                    Wie es funktioniert
-                  </Link>
-                </li>
-                <li>
-                  <Link href="#faq" className="text-slate-700 hover:text-primary text-sm font-medium transition-colors">
-                    FAQ
-                  </Link>
-                </li>
-                <li>
-                  <Link href="#kontakt" className="text-slate-700 hover:text-primary text-sm font-medium transition-colors">
-                    Kontakt
-                  </Link>
-                </li>
+                {location === "/" && (
+                  <>
+                    <li>
+                      <Link href="#wie-es-funktioniert" className="text-slate-700 hover:text-primary text-sm font-medium transition-colors">
+                        Wie es funktioniert
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="#faq" className="text-slate-700 hover:text-primary text-sm font-medium transition-colors">
+                        FAQ
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="#kontakt" className="text-slate-700 hover:text-primary text-sm font-medium transition-colors">
+                        Kontakt
+                      </Link>
+                    </li>
+                  </>
+                )}
+                
+                {location === "/claim-wizard" && user && (
+                  <li>
+                    <Link href="/dashboard" className="text-slate-700 hover:text-primary text-sm font-medium transition-colors">
+                      Zurück zum Dashboard
+                    </Link>
+                  </li>
+                )}
               </>
             ) : (
               // Authenticated navigation items
@@ -107,7 +120,7 @@ export default function Header() {
             </DropdownMenu>
           ) : (
             <>
-              {isHomePage && (
+              {location === "/" && (
                 <Button
                   variant="outline"
                   asChild
@@ -120,7 +133,7 @@ export default function Header() {
           )}
           
           {/* CTA Button */}
-          {isHomePage ? (
+          {location === "/" ? (
             <>
               <Button
                 asChild
@@ -172,36 +185,53 @@ export default function Header() {
         <div className="md:hidden bg-white border-t border-slate-100 py-4">
           <nav className="container mx-auto px-6">
             <ul className="flex flex-col gap-4">
-              {isHomePage ? (
+              {isPublicPage ? (
                 // Public navigation items
                 <>
-                  <li>
-                    <Link 
-                      href="#wie-es-funktioniert" 
-                      className="text-slate-700 hover:text-primary font-medium block py-2"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Wie es funktioniert
-                    </Link>
-                  </li>
-                  <li>
-                    <Link 
-                      href="#faq" 
-                      className="text-slate-700 hover:text-primary font-medium block py-2"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      FAQ
-                    </Link>
-                  </li>
-                  <li>
-                    <Link 
-                      href="#kontakt" 
-                      className="text-slate-700 hover:text-primary font-medium block py-2"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Kontakt
-                    </Link>
-                  </li>
+                  {location === "/" && (
+                    <>
+                      <li>
+                        <Link 
+                          href="#wie-es-funktioniert" 
+                          className="text-slate-700 hover:text-primary font-medium block py-2"
+                          onClick={() => setMobileMenuOpen(false)}
+                        >
+                          Wie es funktioniert
+                        </Link>
+                      </li>
+                      <li>
+                        <Link 
+                          href="#faq" 
+                          className="text-slate-700 hover:text-primary font-medium block py-2"
+                          onClick={() => setMobileMenuOpen(false)}
+                        >
+                          FAQ
+                        </Link>
+                      </li>
+                      <li>
+                        <Link 
+                          href="#kontakt" 
+                          className="text-slate-700 hover:text-primary font-medium block py-2"
+                          onClick={() => setMobileMenuOpen(false)}
+                        >
+                          Kontakt
+                        </Link>
+                      </li>
+                    </>
+                  )}
+                  
+                  {location === "/claim-wizard" && user && (
+                    <li>
+                      <Link 
+                        href="/dashboard" 
+                        className="text-slate-700 hover:text-primary font-medium block py-2"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        Zurück zum Dashboard
+                      </Link>
+                    </li>
+                  )}
+                  
                   <li className="border-t border-slate-100 pt-4 mt-2">
                     {user ? (
                       <>
