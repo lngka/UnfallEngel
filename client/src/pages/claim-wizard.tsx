@@ -84,7 +84,6 @@ export default function ClaimWizard() {
   const [activeTab, setActiveTab] = useState<string>("form");
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [pendingExtractedData, setPendingExtractedData] = useState<Record<string, any> | null>(null);
-  const { user } = useAuth();
 
   // Regular form submission
   const submitMutation = useMutation({
@@ -251,21 +250,6 @@ export default function ClaimWizard() {
   return (
     <section className="py-12 bg-slate-50 min-h-screen">
       <div className="container mx-auto px-4">
-        {!user && (
-          <div className="bg-white border border-primary/20 rounded-lg p-4 mb-8 shadow-sm">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-semibold text-primary">Erstellen Sie ein Konto für Ihr Ansprüche</h2>
-                <p className="text-slate-600">
-                  Mit einem Konto können Sie Ihre Ansprüche speichern, den Status verfolgen und einen Anwalt zugewiesen bekommen.
-                </p>
-              </div>
-              <Button asChild className="whitespace-nowrap">
-                <Link href="/auth">Jetzt Anmelden</Link>
-              </Button>
-            </div>
-          </div>
-        )}
         <h1 className="text-3xl font-bold text-center mb-8">Unfallmeldung</h1>
         
         <Tabs defaultValue="form" value={activeTab} onValueChange={setActiveTab} className="max-w-4xl mx-auto">
