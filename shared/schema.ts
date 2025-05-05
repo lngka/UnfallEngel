@@ -7,11 +7,18 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  email: text("email").notNull().unique(),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
+  email: true,
+  firstName: true,
+  lastName: true,
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -20,6 +27,7 @@ export type User = typeof users.$inferSelect;
 // Claims model
 export const claims = pgTable("claims", {
   id: serial("id").primaryKey(),
+  userId: serial("user_id").notNull(),
   caseNumber: text("case_number").notNull().unique(),
   status: text("status").notNull().default("Neu"),
   lastUpdated: timestamp("last_updated").notNull().defaultNow(),
@@ -53,5 +61,16 @@ export const insertClaimSchema = createInsertSchema(claims).omit({
   evaluationResult: true
 });
 
+// Schema for updating claims
+export const updateClaimSchema = createInsertSchema(claims).omit({
+  id: true,
+  caseNumber: true,
+  userId: true,
+  lastUpdated: true,
+  events: true,
+  evaluationResult: true
+});
+
 export type InsertClaim = z.infer<typeof insertClaimSchema>;
+export type UpdateClaim = z.infer<typeof updateClaimSchema>;
 export type Claim = typeof claims.$inferSelect;
