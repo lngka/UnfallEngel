@@ -32,32 +32,54 @@ export default function Results() {
     }
   }, [setLocation]);
 
+  // For demo mode - redirects to auth page instead of making API calls
   const contactLawyerMutation = useMutation({
     mutationFn: async (claimId: string) => {
-      return apiRequest("POST", "/api/claims/lawyer-contact", { claimId });
+      // In demo mode, prompt for registration/login
+      toast({
+        title: "Anmeldung erforderlich",
+        description: "Um einen Anwalt zu kontaktieren, müssen Sie sich anmelden oder registrieren.",
+      });
+      
+      // Simulate a short delay
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      return { success: true };
     },
     onSuccess: () => {
-      setLocation(`/case-status/${evaluationResult?.claimId}`);
+      // Redirect to auth page
+      setLocation("/auth");
     },
     onError: (error) => {
       toast({
-        title: "Fehler beim Kontaktieren eines Anwalts",
+        title: "Fehler",
         description: String(error),
         variant: "destructive",
       });
     },
   });
 
+  // For demo mode - redirects to auth page instead of making API calls
   const saveCaseMutation = useMutation({
     mutationFn: async (claimId: string) => {
-      return apiRequest("POST", "/api/claims/save", { claimId });
+      // In demo mode, prompt for registration/login
+      toast({
+        title: "Anmeldung erforderlich",
+        description: "Um Ihren Fall zu speichern, müssen Sie sich anmelden oder registrieren.",
+      });
+      
+      // Simulate a short delay
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      return { success: true };
     },
     onSuccess: () => {
-      setLocation(`/case-status/${evaluationResult?.claimId}`);
+      // Redirect to auth page
+      setLocation("/auth");
     },
     onError: (error) => {
       toast({
-        title: "Fehler beim Speichern des Falls",
+        title: "Fehler",
         description: String(error),
         variant: "destructive",
       });

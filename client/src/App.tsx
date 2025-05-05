@@ -24,8 +24,8 @@ function Router() {
           <Route path="/" component={Home} />
           <Route path="/auth" component={AuthPage} />
           <Route path="/claim-wizard" component={ClaimWizard} />
+          <Route path="/results" component={Results} />
           <ProtectedRoute path="/dashboard" component={Dashboard} />
-          <ProtectedRoute path="/results" component={Results} />
           <ProtectedRoute path="/case-status/:id?" component={CaseStatus} />
           <Route component={NotFound} />
         </Switch>
