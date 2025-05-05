@@ -6,7 +6,7 @@ import { findRelevantCases, extractKeywords } from './legalCases';
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 // System prompt for legal assistant specializing in traffic accidents with RAG capabilities
-const BASE_SYSTEM_PROMPT = `Du bist der UnfallRescue Assistant, ein Experte für Verkehrsunfälle und Versicherungsansprüche in Deutschland.
+const BASE_SYSTEM_PROMPT = `Du bist der UnfallEngel Assistant, ein Experte für Verkehrsunfälle und Versicherungsansprüche in Deutschland.
 
 Deine Aufgabe ist es:
 1. Nutzern zu helfen, ihre Rechte nach einem Verkehrsunfall zu verstehen

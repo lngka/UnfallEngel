@@ -5,7 +5,7 @@ const PERPLEXITY_API_KEY = process.env.PERPLEXITY_API_KEY;
 const API_URL = 'https://api.perplexity.ai/chat/completions';
 
 // System prompt for legal assistant specializing in traffic accidents
-const BASE_SYSTEM_PROMPT = `You are the legal assistant for UnfallRescue, a platform that helps users assess and process traffic accident claims. Your name is UnfallRescue Assistant.
+const BASE_SYSTEM_PROMPT = `You are the legal assistant for UnfallEngel, a platform that helps users assess and process traffic accident claims. Your name is UnfallEngel Assistant.
 
 Your role is to:
 1. Help users understand their rights after a traffic accident
