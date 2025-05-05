@@ -2,7 +2,7 @@ import React, { useRef, useEffect } from 'react';
 import ChatMessage from './chat-message';
 import ChatInput from './chat-input';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, MessageCircle, RotateCw, CheckCircle, Info, AlignJustify } from 'lucide-react';
+import { Loader2, RefreshCw, MessageCircle, RotateCw, CheckCircle, Info, AlignJustify, AlertCircle } from 'lucide-react';
 import { ChatState } from '@/hooks/use-chat';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -19,7 +19,8 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
     reload,
     extractedData,
     setExtractedData,
-    legalSources
+    legalSources,
+    error
   } = chat;
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -156,6 +157,33 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
         </div>
       </motion.div>
 
+      {/* Error Display */}
+      {error && (
+        <motion.div
+          className="mx-6 mt-4 mb-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm"
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+        >
+          <div className="flex items-start">
+            <AlertCircle className="h-5 w-5 text-red-500 mr-2 mt-0.5 flex-shrink-0" />
+            <div>
+              <p className="font-medium text-red-800">Es ist ein Fehler aufgetreten</p>
+              <p className="mt-1 text-red-700">{error}</p>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={reload}
+                className="mt-2 text-red-600 hover:text-red-800 hover:bg-red-100 px-2 h-8"
+              >
+                <RefreshCw className="h-4 w-4 mr-1" />
+                Erneut versuchen
+              </Button>
+            </div>
+          </div>
+        </motion.div>
+      )}
+      
       {/* Messages Container */}
       <motion.div 
         className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent"
