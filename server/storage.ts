@@ -34,12 +34,18 @@ export class MemStorage implements IStorage {
   private claims: Map<number, Claim>;
   userCurrentId: number;
   claimCurrentId: number;
+  sessionStore: session.Store;
 
   constructor() {
     this.users = new Map();
     this.claims = new Map();
     this.userCurrentId = 1;
     this.claimCurrentId = 1;
+    
+    const MemoryStore = createMemoryStore(session);
+    this.sessionStore = new MemoryStore({
+      checkPeriod: 86400000 // prune expired entries every 24h
+    });
   }
 
   async getUser(id: number): Promise<User | undefined> {
@@ -52,9 +58,21 @@ export class MemStorage implements IStorage {
     );
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      (user) => user.email === email,
+    );
+  }
+
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = this.userCurrentId++;
-    const user: User = { ...insertUser, id };
+    const user: User = { 
+      ...insertUser, 
+      id,
+      firstName: insertUser.firstName || null,
+      lastName: insertUser.lastName || null,
+      createdAt: new Date()
+    };
     this.users.set(id, user);
     return user;
   }
@@ -64,7 +82,9 @@ export class MemStorage implements IStorage {
     const newClaim: Claim = { 
       ...claim, 
       id, 
-      lastUpdated: new Date().toISOString()
+      lastUpdated: new Date(),
+      // Make sure we have a valid events array
+      events: claim.events || []
     };
     this.claims.set(id, newClaim);
     return newClaim;
@@ -72,6 +92,42 @@ export class MemStorage implements IStorage {
   
   async getClaim(id: number): Promise<Claim | undefined> {
     return this.claims.get(id);
+  }
+  
+  async getClaimByNumber(caseNumber: string): Promise<Claim | undefined> {
+    return Array.from(this.claims.values()).find(
+      (claim) => claim.caseNumber === caseNumber
+    );
+  }
+  
+  async getClaimsByUserId(userId: number): Promise<Claim[]> {
+    return Array.from(this.claims.values()).filter(
+      (claim) => claim.userId === userId
+    );
+  }
+  
+  async updateClaim(id: number, updates: Partial<UpdateClaim>): Promise<Claim> {
+    const claim = this.claims.get(id);
+    if (!claim) {
+      throw new Error(`Claim with id ${id} not found`);
+    }
+    
+    const updatedClaim: Claim = {
+      ...claim,
+      ...updates,
+      lastUpdated: new Date()
+    };
+    
+    this.claims.set(id, updatedClaim);
+    return updatedClaim;
+  }
+  
+  async deleteClaim(id: number): Promise<boolean> {
+    if (!this.claims.has(id)) {
+      return false;
+    }
+    
+    return this.claims.delete(id);
   }
   
   async updateClaimStatus(id: number, status: string, event: { title: string; date: string; description: string }): Promise<Claim> {
@@ -83,7 +139,7 @@ export class MemStorage implements IStorage {
     const updatedClaim: Claim = {
       ...claim,
       status,
-      lastUpdated: new Date().toISOString(),
+      lastUpdated: new Date(),
       events: [...claim.events, event]
     };
     
@@ -99,7 +155,7 @@ export class MemStorage implements IStorage {
     
     const updatedClaim: Claim = {
       ...claim,
-      lastUpdated: new Date().toISOString(),
+      lastUpdated: new Date(),
       events: [...claim.events, event]
     };
     
