@@ -46,8 +46,8 @@ export default function ChatInput({
       
       if (!input.trim() || isLoading || disabled) return;
       
-      const form = e.currentTarget.form;
-      if (form) form.dispatchEvent(new Event("submit", { cancelable: true }));
+      // Call the handleSubmit function directly
+      handleSubmit(e as unknown as React.FormEvent<HTMLFormElement>);
     }
   };
 
