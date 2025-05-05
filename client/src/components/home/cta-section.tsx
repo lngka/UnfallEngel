@@ -76,7 +76,7 @@ export default function CTASection() {
               size="lg"
               className="bg-transparent border border-white/30 hover:bg-white/10 text-white px-8 py-6 rounded-lg font-medium transition-all duration-300 w-full sm:w-auto text-base"
             >
-              <Link href="/case-status">
+              <Link href="/auth">
                 Fall-Status prüfen
               </Link>
             </Button>

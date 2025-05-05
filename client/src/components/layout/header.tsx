@@ -121,12 +121,34 @@ export default function Header() {
           
           {/* CTA Button */}
           {isHomePage ? (
-            <Button
-              asChild
-              className="hidden md:block bg-accent hover:bg-accent/90 text-white shadow-lg shadow-accent/20 transition-all duration-300 hover:translate-y-[-2px]"
-            >
-              <Link href="/claim-wizard">Anspruch prüfen</Link>
-            </Button>
+            <>
+              <Button
+                asChild
+                className="hidden md:block bg-accent hover:bg-accent/90 text-white shadow-lg shadow-accent/20 transition-all duration-300 hover:translate-y-[-2px]"
+              >
+                <Link href="/claim-wizard">Anspruch prüfen</Link>
+              </Button>
+              
+              {!user && (
+                <Button
+                  asChild
+                  variant="secondary"
+                  className="hidden md:block ml-2"
+                >
+                  <Link href="/auth">Zur App</Link>
+                </Button>
+              )}
+              
+              {user && (
+                <Button
+                  asChild
+                  variant="secondary"
+                  className="hidden md:block ml-2"
+                >
+                  <Link href="/dashboard">Zur App</Link>
+                </Button>
+              )}
+            </>
           ) : null}
           
           {/* Mobile menu button */}

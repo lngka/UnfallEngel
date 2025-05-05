@@ -23,8 +23,8 @@ function Router() {
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/auth" component={AuthPage} />
+          <Route path="/claim-wizard" component={ClaimWizard} />
           <ProtectedRoute path="/dashboard" component={Dashboard} />
-          <ProtectedRoute path="/claim-wizard" component={ClaimWizard} />
           <ProtectedRoute path="/results" component={Results} />
           <ProtectedRoute path="/case-status/:id?" component={CaseStatus} />
           <Route component={NotFound} />
