@@ -67,13 +67,7 @@ export default function Header() {
                   </>
                 )}
                 
-                {location === "/claim-wizard" && user && (
-                  <li>
-                    <Link href="/dashboard" className="text-slate-700 hover:text-primary text-sm font-medium transition-colors">
-                      Zurück zum Dashboard
-                    </Link>
-                  </li>
-                )}
+                {/* Claim-wizard is for unauthenticated users, no special nav needed */}
               </>
             ) : (
               // Authenticated navigation items
@@ -220,17 +214,7 @@ export default function Header() {
                     </>
                   )}
                   
-                  {location === "/claim-wizard" && user && (
-                    <li>
-                      <Link 
-                        href="/dashboard" 
-                        className="text-slate-700 hover:text-primary font-medium block py-2"
-                        onClick={() => setMobileMenuOpen(false)}
-                      >
-                        Zurück zum Dashboard
-                      </Link>
-                    </li>
-                  )}
+                  {/* Claim-wizard is for unauthenticated users, no special nav needed */}
                   
                   <li className="border-t border-slate-100 pt-4 mt-2">
                     {user ? (
