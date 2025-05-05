@@ -85,10 +85,24 @@ export default function ClaimWizard() {
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [pendingExtractedData, setPendingExtractedData] = useState<Record<string, any> | null>(null);
 
-  // Regular form submission
+  // Regular form submission (modified for demo)
   const submitMutation = useMutation({
     mutationFn: async (data: FormData) => {
-      return apiRequest("POST", "/api/claims", data);
+      // For demo, create a simulated response instead of making real API call
+      toast({
+        title: "Demo Mode",
+        description: "Simulation mode - no actual data stored",
+      });
+      
+      // Return mock data for demo
+      return {
+        id: Math.floor(Math.random() * 1000),
+        status: "new",
+        ...data
+      };
+      
+      // Real implementation (commented out for demo)
+      // return apiRequest("POST", "/api/claims", data);
     },
     onSuccess: (data: any) => {
       // Store the evaluation result in localStorage to access it on the results page
@@ -96,6 +110,7 @@ export default function ClaimWizard() {
         claimId: data.id,
         evaluationResult: evaluateClaim(formData),
       }));
+      // This redirection is kept the same - lead to results page
       setLocation("/results");
     },
     onError: (error) => {
@@ -107,13 +122,39 @@ export default function ClaimWizard() {
     },
   });
 
-  // Chat-based submission
+  // Chat-based submission (modified for demo)
   const chatMutation = useMutation({
     mutationFn: async (chatData: Record<string, any>) => {
+      // For demo, create a simulated response without making API call
+      toast({
+        title: "Demo Mode",
+        description: "Simulation mode - no actual data stored",
+      });
+      
+      // Generate evaluation result based on the chat data
+      const mockEvaluation = {
+        success: true,
+        eligibility: Math.random() > 0.2 ? "eligible" : "partial",
+        possibleClaims: ["Sachschaden", "Schmerzensgeld"],
+        assessment: "Ihr Fall hat gute Erfolgsaussichten.",
+        nextSteps: "Kontaktieren Sie einen Anwalt zur weiteren Beratung."
+      };
+      
+      // Return mock data
+      return {
+        id: Math.floor(Math.random() * 1000),
+        status: "new",
+        evaluationResult: mockEvaluation,
+        ...chatData
+      };
+      
+      // Real implementation (commented out for demo)
+      /*
       return apiRequest("POST", "/api/chat/create-claim", {
         conversation: chat.messages,
         extractedData: chatData
       });
+      */
     },
     onSuccess: (data: any) => {
       // Store the evaluation result in localStorage to access it on the results page
@@ -125,6 +166,7 @@ export default function ClaimWizard() {
         title: "Fall erfolgreich erstellt",
         description: "Ihr Fall wurde erstellt. Sie werden zur Ergebnisseite weitergeleitet.",
       });
+      // Still redirect to results page as before
       setLocation("/results");
     },
     onError: (error) => {
@@ -175,9 +217,46 @@ export default function ClaimWizard() {
           description: "Die KI analysiert Ihre Unfalldaten.",
         });
         
-        // Get conversation data and send to server for extraction
+        // Get conversation data 
         const conversation = chat.messages;
         
+        // For demo, simulate extraction without API call
+        toast({
+          title: "Demo Mode",
+          description: "Simulation mode - running local analysis",
+        });
+        
+        // Mock a brief delay for analysis
+        setTimeout(() => {
+          // Create simulated extracted data from conversation
+          const userMessages = chat.messages.filter(m => m.role === 'user');
+          const messageContent = userMessages.map(m => m.content).join(' ');
+          
+          // Create mock extracted data
+          const mockExtractedData = {
+            accidentDescription: messageContent || 'Autounfall mit Fremdbeteiligung',
+            accidentDate: new Date().toISOString().split('T')[0],
+            accidentLocation: messageContent.includes('Berlin') ? 'Berlin' : 'Hamburg',
+            userRole: 'driver',
+            vehicleCount: '2',
+            policeReport: 'yes',
+            injuries: messageContent.includes('verletzt') ? 'yes' : 'no',
+            damageTypes: ['Frontschaden', 'Scheibe'],
+            damageEstimate: '2000',
+            dataConsent: true
+          };
+          
+          chat.setExtractedData(mockExtractedData);
+          setPendingExtractedData(mockExtractedData);
+          
+          toast({
+            title: "Analyse abgeschlossen",
+            description: "Wir haben genügend Informationen gesammelt.",
+          });
+          setShowConfirmDialog(true);
+        }, 1500);
+        
+        /* Real implementation (commented out for demo)
         // Make API request to extract data
         apiRequest('POST', '/api/chat/extract-data', { conversation })
           .then((extractedData) => {
@@ -222,6 +301,7 @@ export default function ClaimWizard() {
               setShowConfirmDialog(true);
             }, 1000);
           });
+        */
       }
     }
   });
