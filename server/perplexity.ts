@@ -269,30 +269,38 @@ export async function completeChatWithPerplexity(
         return;
       }
       
-      const data = await response.json();
+      const data: any = await response.json();
       
       // Process citations from Perplexity API response
-      const citations = data.citations || [];
+      const citations: string[] = data.citations || [];
       let legalSources = null;
       
       // If we have citations from Perplexity or our own relevant cases, include them in the response
       if (citations.length > 0 || relevantCases.length > 0 || relevantBases.length > 0) {
+        // Map our relevant cases to the expected format
+        const mappedCases = relevantCases.map(c => ({
+          id: c.id,
+          title: c.title,
+          court: c.court || 'Unbekannt'
+        }));
+        
+        // Map citations from Perplexity to our format
+        const citationCases = citations
+          .filter((citation: string) => 
+            citation.includes('juris') || 
+            citation.includes('dejure') || 
+            citation.includes('anwalt') || 
+            citation.includes('bgh') || 
+            citation.includes('olg')
+          )
+          .map((citation: string, index: number) => ({
+            id: `perplexity-citation-${index}`,
+            title: citation,
+            court: 'Web-Quelle'
+          }));
+          
         legalSources = {
-          cases: [
-            ...relevantCases.map(c => ({
-              id: c.id,
-              title: c.title,
-              court: c.court
-            })),
-            // Add citations from Perplexity as legal cases if they appear to be legal references
-            ...citations
-              .filter(citation => citation.includes('juris') || citation.includes('dejure') || citation.includes('anwalt') || citation.includes('bgh') || citation.includes('olg'))
-              .map((citation, index) => ({
-                id: `perplexity-citation-${index}`,
-                title: citation,
-                court: 'Web-Quelle'
-              }))
-          ],
+          cases: [...mappedCases, ...citationCases],
           bases: relevantBases.map(b => ({
             id: b.id,
             title: b.title
@@ -301,12 +309,11 @@ export async function completeChatWithPerplexity(
       }
       
       // Add legal sources to the response
-      const enhancedResponse = {
-        ...data,
+      const enhancedResponse = Object.assign({}, data, {
         metadata: {
           legalSources
         }
-      };
+      });
       
       res.json(enhancedResponse);
     }

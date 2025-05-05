@@ -160,7 +160,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Keine gültige Konversation gefunden" });
       }
       
-      // Use OpenAI to extract data if available
+      // Use Perplexity to extract data if available
+      if (process.env.PERPLEXITY_API_KEY) {
+        try {
+          // Prepare the extraction prompt
+          const userMessages = conversation.filter(message => message.role === 'user').map(message => message.content).join("\n\n");
+          const assistantMessages = conversation.filter(message => message.role === 'assistant').map(message => message.content).join("\n\n");
+          
+          const extractionPrompt = `
+          Based on the following conversation between a user and the UnfallEngel Assistant about a traffic accident, extract the key information in JSON format:
+          
+          USER MESSAGES:
+          ${userMessages}
+          
+          ASSISTANT MESSAGES:
+          ${assistantMessages}
+          
+          Extract the following fields in German (if the information is available in the conversation):
+          - accidentDate: Date of the accident (format: YYYY-MM-DD)
+          - accidentLocation: Location of the accident
+          - accidentDescription: Brief description of what happened
+          - userRole: Role of the user ("driver", "passenger", or "pedestrian")
+          - opponentVehicle: Type of the other vehicle involved
+          - vehicleCount: Number of vehicles involved ("2" or "more")
+          - ownInsurance: User's insurance company
+          - ownPolicyNumber: User's insurance policy number
+          - opponentInsurance: Opponent's insurance company
+          - policeReport: Whether a police report was filed ("yes" or "no")
+          - damageTypes: Array of types of damage
+          - damageEstimate: Estimated cost of damage
+          - injuries: Whether there were injuries ("yes" or "no")
+          - injuryTypes: Array of types of injuries
+          - treatment: Type of medical treatment received ("none", "ambulant", "hospital")
+          
+          Return ONLY a valid JSON object with available fields. Don't make up information that isn't in the conversation.
+          `;
+          
+          const response = await fetch('https://api.perplexity.ai/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${process.env.PERPLEXITY_API_KEY}`
+            },
+            body: JSON.stringify({
+              model: 'llama-3.1-sonar-small-128k-online',
+              messages: [
+                { role: 'system', content: 'You are a data extraction assistant that extracts structured data from conversations about traffic accidents.' },
+                { role: 'user', content: extractionPrompt }
+              ],
+              temperature: 0.1,
+              max_tokens: 1024,
+              response_format: { type: "json_object" }
+            })
+          });
+          
+          if (!response.ok) {
+            throw new Error(`Perplexity API returned ${response.status}`);
+          }
+          
+          const data = await response.json();
+          
+          if (data.choices && data.choices[0] && data.choices[0].message) {
+            try {
+              // Parse the extracted JSON data
+              const content = data.choices[0].message.content;
+              const extractedData = JSON.parse(content);
+              
+              // Add dataConsent field
+              extractedData.dataConsent = true;
+              
+              return res.json(extractedData);
+            } catch (parseError) {
+              console.error('Error parsing JSON from Perplexity response:', parseError);
+            }
+          }
+        } catch (apiError) {
+          console.error('Error calling Perplexity API for data extraction:', apiError);
+        }
+      }
+      
+      // Use OpenAI as a fallback if Perplexity failed
       if (process.env.OPENAI_API_KEY) {
         try {
           const { extractDataFromConversation } = await import('./openai.js');
@@ -174,7 +253,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      // Fallback: Simple extraction based on conversation
+      // Final fallback: Simple extraction based on conversation
       const userMessages = conversation.filter(message => message.role === 'user');
       const firstUserMessage = userMessages[0]?.content || '';
       
@@ -199,8 +278,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       let extractedData = clientExtractedData;
       
-      // Use OpenAI to extract structured data if available
-      if (process.env.OPENAI_API_KEY && !extractedData) {
+      // If no data was provided and we have Perplexity API key, extract it using Perplexity
+      if (!extractedData && process.env.PERPLEXITY_API_KEY) {
+        try {
+          // Call our extract-data endpoint
+          const extractionResponse = await fetch('http://localhost:5000/api/chat/extract-data', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ conversation })
+          });
+          
+          if (extractionResponse.ok) {
+            extractedData = await extractionResponse.json();
+          }
+        } catch (perplexityError) {
+          console.error('Error extracting data with Perplexity:', perplexityError);
+        }
+      }
+      
+      // Fall back to OpenAI if Perplexity failed and we have OpenAI API key
+      if (!extractedData && process.env.OPENAI_API_KEY) {
         try {
           const { extractDataFromConversation } = await import('./openai.js');
           extractedData = await extractDataFromConversation(conversation);
