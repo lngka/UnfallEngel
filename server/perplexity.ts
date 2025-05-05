@@ -61,6 +61,14 @@ export async function completeChatWithPerplexity(
   res: Response
 ) {
   try {
+    // Check if API key is available
+    if (!PERPLEXITY_API_KEY) {
+      return res.status(500).json({
+        error: 'API configuration error',
+        details: 'Perplexity API key is not configured. Please contact support.'
+      });
+    }
+    
     const { messages, context } = req.body as ChatCompletionRequest;
     
     // Default model to llama-3.1-sonar-small-128k-online if not provided
