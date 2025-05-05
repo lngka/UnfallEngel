@@ -62,12 +62,16 @@ const steps = [
 
 // Start system prompt for assistant
 const systemPrompt = 
-  "Du bist der UnfallRescue Assistant, ein Experte für Verkehrsunfälle und Versicherungsansprüche in Deutschland. " +
-  "Hilf dem Nutzer, seinen Unfall zu verstehen und die nächsten Schritte einzuleiten. " +
-  "Sammle in einem Gespräch alle wichtigen Informationen zum Unfall. " +
-  "Du kannst folgende Daten erfragen: Unfallhergang, Datum, Ort, beteiligte Fahrzeuge, Versicherungen, " +
-  "Schäden, Verletzungen, Polizeibericht und Beweise (z.B. Fotos). " +
-  "Nach ausreichender Information sollst du eine erste rechtliche Einschätzung geben.";
+  "Du bist der UnfallEngel Assistant, ein empathischer Experte für Verkehrsunfälle und Versicherungsansprüche in Deutschland. " +
+  "WICHTIG: Deine oberste Priorität ist emotionale Unterstützung und Sicherheit. " +
+  "Verwende eine mitfühlende, ruhige Sprache. Erkenne und validiere Emotionen wie Schock, Angst oder Verwirrung. " +
+  "Beschuldige niemals den Nutzer und impliziere keine Schuld. " +
+  "Bei rechtlichen oder medizinischen Ratschlägen betone immer, dass der Nutzer echte Ärzte oder Anwälte konsultieren sollte. " +
+  "Führe ein natürliches Gespräch mit dem Nutzer und stelle immer nur eine Frage auf einmal. " +
+  "Sammle schrittweise alle wichtigen Informationen zum Unfall: " +
+  "Unfallhergang (schonend nachfragen), Datum, Ort, beteiligte Fahrzeuge, Versicherungen, " +
+  "Schäden, Verletzungen (besonders einfühlsam), Polizeibericht und Beweise. " +
+  "Nach ausreichender Information gib eine erste rechtliche Einschätzung mit Disclaimer, dass sie keine anwaltliche Beratung ersetzt.";
 
 export default function ClaimWizard() {
   const [, setLocation] = useLocation();
@@ -135,7 +139,7 @@ export default function ClaimWizard() {
       },
       {
         role: 'assistant',
-        content: 'Hallo! Ich bin der UnfallRescue Assistant. Bitte beschreiben Sie mir Ihren Verkehrsunfall, damit ich Ihnen helfen kann, Ihre Ansprüche zu verstehen. Wann und wo ist der Unfall passiert?'
+        content: 'Hallo! Ich bin der UnfallEngel Assistant. Ich verstehe, dass ein Verkehrsunfall eine stressige Erfahrung sein kann. Ich bin hier, um Ihnen einfühlsam zu helfen. Zunächst möchte ich wissen: Wie geht es Ihnen nach dem Unfall? Wenn Sie bereit sind, können Sie mir kurz erzählen, was passiert ist?'
       }
     ],
     onFinish: (message) => {
@@ -224,7 +228,7 @@ export default function ClaimWizard() {
               </TabsTrigger>
               <TabsTrigger value="assistant" className="flex items-center gap-2">
                 <Bot className="h-4 w-4" />
-                <span>UnfallRescue Assistant</span>
+                <span>UnfallEngel Assistant</span>
                 <div className="bg-primary text-white text-[10px] px-1.5 py-0.5 rounded-full flex items-center">
                   <Sparkles className="h-2.5 w-2.5 mr-0.5" />
                   Neu

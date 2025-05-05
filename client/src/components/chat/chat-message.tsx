@@ -156,7 +156,7 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
           {isUser ? (
             <User className="h-4 w-4 sm:h-5 sm:w-5" />
           ) : (
-            <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center text-xs font-semibold">U</div>
+            <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center text-xs font-semibold">E</div>
           )}
         </Avatar>
         
@@ -171,7 +171,7 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="font-medium">
-              {isUser ? 'Sie' : 'UnfallRescue Assistant'}
+              {isUser ? 'Sie' : 'UnfallEngel Assistant'}
             </span>
             <span className="text-xs text-slate-500">{timeAgo}</span>
           </div>
