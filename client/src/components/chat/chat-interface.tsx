@@ -282,7 +282,7 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
                         ease: "easeInOut" 
                       }}
                     >
-                      <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center text-xs font-semibold">U</div>
+                      <div className="w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center text-xs font-semibold">E</div>
                     </motion.div>
                   </div>
                   
@@ -465,7 +465,7 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
           animate={{ opacity: 0.8 }}
           transition={{ delay: 0.6 }}
         >
-          Der UnfallEngel Assistant nutzt moderne KI-Technologie. Das Speichern der Chatverläufe ist nur für Premium-Nutzer verfügbar.
+          Der UnfallEngel Assistant bietet Ihnen einfühlsame Unterstützung nach einem Unfall und hilft bei der Orientierung. Für rechtliche oder medizinische Fachberatung wenden Sie sich bitte an Spezialisten.
         </motion.p>
       </motion.div>
     </motion.div>
