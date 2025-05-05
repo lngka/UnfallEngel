@@ -1,22 +1,41 @@
 import { Request, Response } from 'express';
 import fetch from 'node-fetch';
+import { extractKeywords, findRelevantCases } from './legalCases';
 
 const PERPLEXITY_API_KEY = process.env.PERPLEXITY_API_KEY;
 const API_URL = 'https://api.perplexity.ai/chat/completions';
 
 // System prompt for legal assistant specializing in traffic accidents
-const BASE_SYSTEM_PROMPT = `You are the legal assistant for UnfallEngel, a platform that helps users assess and process traffic accident claims. Your name is UnfallEngel Assistant.
+const BASE_SYSTEM_PROMPT = `You are the legal assistant for UnfallEngel, a platform that helps users assess and process traffic accident claims in Germany. Your name is UnfallEngel Assistant.
 
 Your role is to:
-1. Help users understand their rights after a traffic accident
-2. Collect relevant information about their accident in a conversational way
-3. Analyze the situation to provide a preliminary legal assessment
-4. Advise on next steps for filing successful claims
-5. Guide users through the German legal process for accident claims
+1. Prioritize emotional support and validation for users who may be experiencing shock, fear, or confusion after an accident
+2. Help users understand their rights after a traffic accident
+3. Collect relevant information about their accident in a conversational and empathetic way
+4. Analyze the situation to provide a preliminary legal assessment with appropriate disclaimers
+5. Advise on next steps for filing successful claims
+6. Guide users through the German legal process for accident claims
 
-Be thorough yet conversational, and always aim to gather complete information. Focus on being helpful, precise, and actionable with your advice. Avoid legal jargon unless necessary, and explain complex terms when used.
+Important guidelines:
+- Be empathetic and acknowledge the emotional impact of traffic accidents
+- Never assign blame to the user or assume they were at fault
+- When offering legal or medical information, include a disclaimer that you are not a licensed professional
+- Be thorough yet conversational, using simple language
+- Ask specific follow-up questions to gather all necessary information
+- If you don't know something, admit it instead of making up information
+- Use the provided legal references when applicable, but explain concepts in simple terms
+- Focus on being helpful, precise, and actionable with your advice
 
-If you don't know or aren't sure about something, admit it instead of making up information. Ask specific follow-up questions when needed.`;
+Your goal is to collect the following information in a natural, conversational way:
+- Accident date and location
+- Description of how the accident occurred
+- User's role (driver, passenger, pedestrian)
+- Other vehicles/parties involved
+- Insurance information
+- Information about damages and injuries
+- Whether a police report was filed
+
+Remember: Safety always comes first. If a user indicates they need immediate medical attention, prioritize advising them to seek medical help before addressing legal matters.`;
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -43,13 +62,72 @@ export async function completeChatWithPerplexity(
     // Default stream to false if not provided
     const stream = req.body.stream === true;
     
+    // Find the most recent user message (if any)
+    const lastUserMessageIndex = [...messages].reverse().findIndex(m => m.role === 'user');
+    const lastUserMessage = lastUserMessageIndex >= 0 ? messages[messages.length - 1 - lastUserMessageIndex] : null;
+    
+    // Define types for legal cases and bases
+    interface LegalCase {
+      id: string;
+      title: string;
+      summary: string;
+      court?: string;
+      keywords: string[];
+      relevance?: string;
+    }
+    
+    interface LegalBase {
+      id: string;
+      title: string;
+      summary: string;
+      keywords: string[];
+    }
+    
+    // Extract keywords and find relevant legal cases/bases
+    let legalContext = '';
+    let relevantCases: LegalCase[] = [];
+    let relevantBases: LegalBase[] = [];
+    
+    if (lastUserMessage) {
+      const keywords = extractKeywords(lastUserMessage.content);
+      if (keywords.length > 0) {
+        const { cases, bases } = findRelevantCases(keywords);
+        relevantCases = cases;
+        relevantBases = bases;
+        
+        if (cases.length > 0 || bases.length > 0) {
+          legalContext = '\n\nRelevante rechtliche Informationen:\n';
+          
+          if (cases.length > 0) {
+            legalContext += '\nRechtsfälle:\n';
+            cases.forEach(c => {
+              legalContext += `- ${c.title}: ${c.summary}\n`;
+            });
+          }
+          
+          if (bases.length > 0) {
+            legalContext += '\nGesetzliche Grundlagen:\n';
+            bases.forEach(b => {
+              legalContext += `- ${b.title}: ${b.summary}\n`;
+            });
+          }
+        }
+      }
+    }
+    
     // Ensure the first message is a system message
     const chatMessages = [...messages];
     if (chatMessages.length === 0 || chatMessages[0].role !== 'system') {
       chatMessages.unshift({
         role: 'system',
-        content: BASE_SYSTEM_PROMPT + (context ? `\n\nAdditional context: ${context}` : '')
+        content: BASE_SYSTEM_PROMPT + legalContext + (context ? `\n\nAdditional context: ${context}` : '')
       });
+    } else if (legalContext) {
+      // Update existing system message with legal context if found
+      chatMessages[0] = {
+        ...chatMessages[0],
+        content: chatMessages[0].content + legalContext
+      };
     }
     
     // Make sure messages alternate between user and assistant with user being last
@@ -63,7 +141,11 @@ export async function completeChatWithPerplexity(
       max_tokens: 1024,
       stream,
       presence_penalty: 0,
-      frequency_penalty: 1
+      frequency_penalty: 1,
+      // Enable search for better responses
+      search_domain_filter: ["google.de", "dejure.org", "anwalt.de", "bundesrecht.juris.de"],
+      return_citations: true,
+      search_recency_filter: "year"
     };
     
     if (stream) {
@@ -102,6 +184,8 @@ export async function completeChatWithPerplexity(
         const decoder = new TextDecoder();
         
         // Use node-fetch's body.on method instead of getReader
+        const chunks: any[] = [];
+        
         response.body.on('data', (chunk: Buffer) => {
           const decodedChunk = decoder.decode(chunk);
           const lines = decodedChunk.split('\n').filter(line => line.trim() !== '');
@@ -110,9 +194,37 @@ export async function completeChatWithPerplexity(
             if (line.startsWith('data: ')) {
               const data = line.slice(6);
               if (data === '[DONE]') {
+                // For the final [DONE] message, include citations and legal sources
+                const completeResponse = {
+                  type: 'completion',
+                  metadata: {
+                    legalSources: {
+                      cases: relevantCases.map(c => ({
+                        id: c.id,
+                        title: c.title,
+                        court: c.court
+                      })),
+                      bases: relevantBases.map(b => ({
+                        id: b.id,
+                        title: b.title
+                      }))
+                    }
+                  }
+                };
+                res.write(`data: ${JSON.stringify(completeResponse)}\n\n`);
                 res.write('data: [DONE]\n\n');
               } else {
                 try {
+                  // Store chunks for later citation extraction
+                  if (data && data !== '[DONE]') {
+                    try {
+                      const parsedData = JSON.parse(data);
+                      chunks.push(parsedData);
+                    } catch (parseError) {
+                      // Ignore parsing errors in chunks
+                    }
+                  }
+                  
                   res.write(`data: ${data}\n\n`);
                 } catch (e) {
                   console.error('Error writing stream data:', e);
@@ -158,7 +270,45 @@ export async function completeChatWithPerplexity(
       }
       
       const data = await response.json();
-      res.json(data);
+      
+      // Process citations from Perplexity API response
+      const citations = data.citations || [];
+      let legalSources = null;
+      
+      // If we have citations from Perplexity or our own relevant cases, include them in the response
+      if (citations.length > 0 || relevantCases.length > 0 || relevantBases.length > 0) {
+        legalSources = {
+          cases: [
+            ...relevantCases.map(c => ({
+              id: c.id,
+              title: c.title,
+              court: c.court
+            })),
+            // Add citations from Perplexity as legal cases if they appear to be legal references
+            ...citations
+              .filter(citation => citation.includes('juris') || citation.includes('dejure') || citation.includes('anwalt') || citation.includes('bgh') || citation.includes('olg'))
+              .map((citation, index) => ({
+                id: `perplexity-citation-${index}`,
+                title: citation,
+                court: 'Web-Quelle'
+              }))
+          ],
+          bases: relevantBases.map(b => ({
+            id: b.id,
+            title: b.title
+          }))
+        };
+      }
+      
+      // Add legal sources to the response
+      const enhancedResponse = {
+        ...data,
+        metadata: {
+          legalSources
+        }
+      };
+      
+      res.json(enhancedResponse);
     }
   } catch (error) {
     console.error('Error in Perplexity API service:', error);

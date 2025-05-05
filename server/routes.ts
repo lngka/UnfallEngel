@@ -135,17 +135,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // AI Assistant API endpoint
   app.post("/api/chat", async (req, res) => {
-    // If OpenAI API key is available, use OpenAI instead of Perplexity
-    if (process.env.OPENAI_API_KEY) {
-      // Use dynamic import instead of require for ESM compatibility
+    // Prioritize Perplexity API over OpenAI
+    if (process.env.PERPLEXITY_API_KEY) {
+      return completeChatWithPerplexity(req, res);
+    } else if (process.env.OPENAI_API_KEY) {
+      // Fallback to OpenAI if Perplexity is not available
       import('./openai.js').then(({ completeChatWithOpenAI }) => {
         return completeChatWithOpenAI(req, res);
       }).catch(error => {
         console.error('Error importing OpenAI module:', error);
-        return completeChatWithPerplexity(req, res);
+        res.status(500).json({ error: 'Internal server error with AI provider' });
       });
     } else {
-      return completeChatWithPerplexity(req, res);
+      res.status(500).json({ error: 'No AI provider API key available' });
     }
   });
   
