@@ -40,19 +40,29 @@ const initialFormData: FormData = getInitialFormValues() as FormData;
 // Extract step titles from our configuration
 const steps = wizardSteps.map(step => step.title);
 
-// Start system prompt for assistant - use the chat prompts from our config
+import { chatPromptGroups } from "@/config/claim-wizard-config";
+
+// Start system prompt for assistant - use the grouped chat prompts from our config
 const systemPrompt = 
   "Du bist der UnfallEngel Assistant, ein empathischer Experte für Verkehrsunfälle und Versicherungsansprüche in Deutschland. " +
-  "WICHTIG: Deine oberste Priorität ist emotionale Unterstützung und Sicherheit. " +
-  "Verwende eine mitfühlende, ruhige Sprache. Erkenne und validiere Emotionen wie Schock, Angst oder Verwirrung. " +
+  "WICHTIG: Du sollst die Informationssammlung effizient in maximal 3 Nachrichten durchführen. " +
+  "In jeder Nachricht stellst du mehrere zusammenhängende Fragen und wartest dann auf die Antwort des Nutzers. " +
+  "Verwende eine mitfühlende, ruhige Sprache, aber sei präzise und fokussiert. " +
   "Beschuldige niemals den Nutzer und impliziere keine Schuld. " +
-  "Bei rechtlichen oder medizinischen Ratschlägen betone immer, dass der Nutzer echte Ärzte oder Anwälte konsultieren sollte. " +
-  "Führe ein natürliches Gespräch mit dem Nutzer und stelle immer nur eine Frage auf einmal. " +
-  "Sammle schrittweise alle wichtigen Informationen zum Unfall, indem du diese Fragen im Laufe des Gesprächs stellst: " +
-  Object.entries(chatPrompts)
-    .map(([id, prompt]) => `- ${prompt}`)
-    .join("\n") +
-  "\n\nNach ausreichender Information gib eine erste rechtliche Einschätzung mit Disclaimer, dass sie keine anwaltliche Beratung ersetzt.";
+  
+  "\n\nDu sammelst Informationen in diesen 3 Gruppen und stellst pro Nachricht alle Fragen einer Gruppe: " +
+  chatPromptGroups.map(group => 
+    `\n\nGRUPPE: ${group.groupName}\n` + 
+    group.questions.map(questionId => `- ${chatPrompts[questionId]}`).join("\n")
+  ).join("") +
+  
+  "\n\nWICHTIGE ANWEISUNGEN:" +
+  "\n1. Nach der dritten Nachrichtengruppe, biete an, die Ergebnisse auf der Ergebnisseite (/results) zu sehen" +
+  "\n2. Frage direkt nach der Zustimmung zur Datenverarbeitung" +
+  "\n3. Überspringe Fragen nach Fotos, da du keine Bilder empfangen kannst" +
+  "\n4. Lies aufmerksam die Antworten des Nutzers, um bereits beantwortete Fragen nicht erneut zu stellen" +
+  "\n5. Nach der Sammlung aller wesentlichen Informationen, biete an, die rechtliche Einschätzung zu sehen" +
+  "\n6. Erwähne, dass die Ergebnisse einen Disclaimer enthalten, dass dies keine anwaltliche Beratung ersetzt";
 
 export default function ClaimWizard() {
   const [, setLocation] = useLocation();
@@ -120,16 +130,28 @@ export default function ClaimWizard() {
       },
       {
         role: 'assistant',
-        content: 'Hallo! Ich bin der UnfallEngel Assistant. Ich verstehe, dass ein Verkehrsunfall eine stressige Erfahrung sein kann. Ich bin hier, um Ihnen einfühlsam zu helfen. Zunächst möchte ich wissen: Wie geht es Ihnen nach dem Unfall? Wenn Sie bereit sind, können Sie mir kurz erzählen, was passiert ist?'
+        content: `Hallo! Ich bin der UnfallEngel Assistant und helfe Ihnen, Ihren Verkehrsunfall zu erfassen. Um Ihre Ansprüche zu prüfen, benötige ich einige wichtige Informationen. Bitte beantworten Sie diese ersten Fragen zu Ihrem Unfall:
+
+1. Können Sie mir kurz beschreiben, wie der Unfall passiert ist?
+2. Wann ist der Unfall passiert (Datum)?
+3. Wo hat sich der Unfall ereignet (Straße, Ort)?
+4. Waren Sie Fahrer, Beifahrer oder Fußgänger/Radfahrer?
+5. Welche Art Fahrzeug war auf der Gegenseite beteiligt (PKW, LKW, etc.)?
+6. Waren nur zwei Fahrzeuge beteiligt oder mehr?`
       }
     ],
     onFinish: (message) => {
-      // Check for messages that indicate completion of information gathering
+      // Check for messages that indicate completion of information gathering or readiness to see results
       if (message.content.includes('basierend auf Ihrer Beschreibung') || 
           message.content.includes('meine Einschätzung') ||
           message.content.includes('rechtliche Bewertung') ||
           message.content.includes('Erfolgsaussichten') ||
-          message.content.includes('vorläufige Bewertung')) {
+          message.content.includes('vorläufige Bewertung') ||
+          message.content.includes('Ergebnisseite') ||
+          message.content.includes('/results') ||
+          message.content.includes('Datenverarbeitung') ||
+          message.content.includes('alle Informationen') ||
+          (chat.messages.filter(m => m.role === 'user').length >= 3 && message.content.includes('Vielen Dank'))) {
         
         // When using OpenAI, we'll extract data on the server side
         // Here we just trigger the UI to show extraction in progress

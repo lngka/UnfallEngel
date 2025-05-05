@@ -471,7 +471,8 @@ export function getInitialFormValues(): Record<string, any> {
 
 /**
  * List of chat prompts corresponding to the form questions
- * Used by the chat assistant to gather the same information
+ * Used by the chat assistant to gather the same information.
+ * The chat assistant will bundle these into efficient multi-question messages.
  */
 export const chatPrompts: Record<string, string> = {
   accidentDate: 'Wann ist der Unfall passiert?',
@@ -490,5 +491,45 @@ export const chatPrompts: Record<string, string> = {
   injuryTypes: 'Welche Art von Verletzungen wurden erlitten?',
   treatment: 'Wurde eine ärztliche Behandlung in Anspruch genommen?',
 };
+
+/**
+ * Groups chat prompts into three efficient question bundles
+ * This enables the assistant to collect information more efficiently
+ */
+export const chatPromptGroups = [
+  // Group 1: Basic accident information
+  {
+    groupName: 'Basis-Unfallinformationen',
+    questions: [
+      'accidentDescription',
+      'accidentDate',
+      'accidentLocation',
+      'userRole',
+      'opponentVehicle',
+      'vehicleCount'
+    ]
+  },
+  // Group 2: Insurance and damages
+  {
+    groupName: 'Versicherung und Schäden',
+    questions: [
+      'ownInsurance',
+      'opponentInsurance',
+      'policeReport',
+      'damageTypes',
+      'damageEstimate'
+    ]
+  },
+  // Group 3: Injuries and consent
+  {
+    groupName: 'Verletzungen und Abschluss',
+    questions: [
+      'injuries',
+      'injuryTypes',
+      'treatment',
+      'dataConsent'
+    ]
+  }
+];
 
 export default wizardSteps;
