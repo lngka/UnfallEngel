@@ -17,9 +17,9 @@ export default function DashboardPage() {
   const [, setLocation] = useLocation();
 
   // Fetch user claims
-  const { data: claims = [], isLoading } = useQuery({
+  const { data: claims = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/user/claims"],
-    queryFn: getQueryFn({}),
+    queryFn: getQueryFn({ on401: "returnNull" }),
     enabled: !!user,
   });
 

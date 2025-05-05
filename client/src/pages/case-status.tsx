@@ -46,9 +46,9 @@ export default function CaseStatus() {
     data: claim, 
     isLoading: isLoadingClaim,
     error
-  } = useQuery({
+  } = useQuery<any>({
     queryKey: ["/api/claims", caseId],
-    queryFn: () => getQueryFn({})(`/api/claims/${caseId}`),
+    queryFn: () => getQueryFn({ on401: "returnNull" })(`/api/claims/${caseId}`),
     enabled: !!caseId && !!user,
   });
   

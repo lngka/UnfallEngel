@@ -8,8 +8,12 @@ import Home from "@/pages/home";
 import ClaimWizard from "@/pages/claim-wizard";
 import Results from "@/pages/results";
 import CaseStatus from "@/pages/case-status";
+import AuthPage from "@/pages/auth-page";
+import Dashboard from "@/pages/dashboard";
 import Header from "@/components/layout/header";
 import Footer from "@/components/layout/footer";
+import { AuthProvider } from "@/hooks/use-auth";
+import ProtectedRoute from "@/components/auth/protected-route";
 
 function Router() {
   return (
@@ -18,9 +22,11 @@ function Router() {
       <main className="flex-1">
         <Switch>
           <Route path="/" component={Home} />
-          <Route path="/claim-wizard" component={ClaimWizard} />
-          <Route path="/results" component={Results} />
-          <Route path="/case-status/:id?" component={CaseStatus} />
+          <Route path="/auth" component={AuthPage} />
+          <ProtectedRoute path="/dashboard" component={Dashboard} />
+          <ProtectedRoute path="/claim-wizard" component={ClaimWizard} />
+          <ProtectedRoute path="/results" component={Results} />
+          <ProtectedRoute path="/case-status/:id?" component={CaseStatus} />
           <Route component={NotFound} />
         </Switch>
       </main>
@@ -32,10 +38,12 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
