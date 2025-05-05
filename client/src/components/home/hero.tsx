@@ -26,7 +26,7 @@ export default function Hero() {
               Nach dem Unfall <span className="text-primary">schnelle</span> und <span className="text-primary">faire</span> Hilfe erhalten
             </h1>
             <p className="text-slate-600 text-lg mb-8 leading-relaxed">
-              UnfallRescue hilft Ihnen, nach einem Verkehrsunfall schnell Ihre Ansprüche zu prüfen und durchzusetzen - kostenlos und ohne Risiko.
+              UnfallEngel hilft Ihnen, nach einem Verkehrsunfall schnell Ihre Ansprüche zu prüfen und durchzusetzen - kostenlos und ohne Risiko.
             </p>
             
             <div className="flex flex-col sm:flex-row gap-5 mb-8">

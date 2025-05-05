@@ -288,7 +288,7 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
                   
                   <div className="flex-1 space-y-2 overflow-hidden">
                     <div className="flex items-center">
-                      <span className="font-medium">UnfallRescue Assistant</span>
+                      <span className="font-medium">UnfallEngel Assistant</span>
                       <span className="text-xs text-slate-500 ml-2">schreibt...</span>
                     </div>
                     
@@ -465,7 +465,7 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
           animate={{ opacity: 0.8 }}
           transition={{ delay: 0.6 }}
         >
-          Der UnfallRescue Assistant nutzt moderne KI-Technologie. Das Speichern der Chatverläufe ist nur für Premium-Nutzer verfügbar.
+          Der UnfallEngel Assistant nutzt moderne KI-Technologie. Das Speichern der Chatverläufe ist nur für Premium-Nutzer verfügbar.
         </motion.p>
       </motion.div>
     </motion.div>

@@ -8,12 +8,12 @@ import { HelpCircle, PlusCircle } from "lucide-react";
 
 const faqItems = [
   {
-    question: "Wie funktioniert UnfallRescue?",
-    answer: "UnfallRescue führt Sie durch einen intuitiven Prozess, bei dem Sie die Details Ihres Unfalls eingeben. Unsere KI-gestützte Plattform analysiert dann Ihre Angaben basierend auf Tausenden ähnlicher Fälle, bewertet Ihre Ansprüche und gibt Ihnen eine fundierte rechtliche Ersteinschätzung mit konkreten Erfolgsaussichten. Bei Bedarf verbinden wir Sie innerhalb von 24 Stunden mit einem spezialisierten Anwalt aus unserem Netzwerk."
+    question: "Wie funktioniert UnfallEngel?",
+    answer: "UnfallEngel führt Sie durch einen intuitiven Prozess, bei dem Sie die Details Ihres Unfalls eingeben. Unsere KI-gestützte Plattform analysiert dann Ihre Angaben basierend auf Tausenden ähnlicher Fälle, bewertet Ihre Ansprüche und gibt Ihnen eine fundierte rechtliche Ersteinschätzung mit konkreten Erfolgsaussichten. Bei Bedarf verbinden wir Sie innerhalb von 24 Stunden mit einem spezialisierten Anwalt aus unserem Netzwerk."
   },
   {
     question: "Entstehen mir Kosten?",
-    answer: "Die Nutzung von UnfallRescue und die rechtliche Ersteinschätzung sind vollständig kostenlos. Nur wenn Sie sich entscheiden, einen Anwalt zu beauftragen, können Gebühren anfallen. In den meisten Fällen übernimmt die gegnerische Versicherung diese Kosten vollständig, wenn Ihr Anspruch berechtigt ist. Unsere Anwälte arbeiten zudem auf Erfolgsbasis - Sie zahlen nur im Erfolgsfall."
+    answer: "Die Nutzung von UnfallEngel und die rechtliche Ersteinschätzung sind vollständig kostenlos. Nur wenn Sie sich entscheiden, einen Anwalt zu beauftragen, können Gebühren anfallen. In den meisten Fällen übernimmt die gegnerische Versicherung diese Kosten vollständig, wenn Ihr Anspruch berechtigt ist. Unsere Anwälte arbeiten zudem auf Erfolgsbasis - Sie zahlen nur im Erfolgsfall."
   },
   {
     question: "Wie lange dauert die Bearbeitung meines Falls?",
@@ -29,7 +29,7 @@ const faqItems = [
   },
   {
     question: "Kann ich den Status meines Falls verfolgen?",
-    answer: "Ja, mit UnfallRescue haben Sie jederzeit vollen Überblick über den aktuellen Bearbeitungsstand. Über unser digitales Dashboard können Sie den Fortschritt in Echtzeit verfolgen, alle Kommunikation einsehen und stehen in direktem Kontakt mit Ihrem zugewiesenen Anwalt. Sie werden zudem automatisch per E-Mail und optional per SMS über wichtige Fortschritte informiert."
+    answer: "Ja, mit UnfallEngel haben Sie jederzeit vollen Überblick über den aktuellen Bearbeitungsstand. Über unser digitales Dashboard können Sie den Fortschritt in Echtzeit verfolgen, alle Kommunikation einsehen und stehen in direktem Kontakt mit Ihrem zugewiesenen Anwalt. Sie werden zudem automatisch per E-Mail und optional per SMS über wichtige Fortschritte informiert."
   }
 ];
 
@@ -43,7 +43,7 @@ export default function FAQ() {
             <span className="text-sm font-medium text-secondary uppercase tracking-wider">Antworten auf Ihre Fragen</span>
           </div>
           <h2 className="text-3xl md:text-4xl font-bold mb-4 tracking-tight">Häufig gestellte Fragen</h2>
-          <p className="text-slate-600 text-lg">Alles, was Sie über UnfallRescue und unseren Prozess wissen müssen</p>
+          <p className="text-slate-600 text-lg">Alles, was Sie über UnfallEngel und unseren Prozess wissen müssen</p>
         </div>
         
         <div className="max-w-3xl mx-auto space-y-4">
