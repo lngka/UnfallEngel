@@ -96,6 +96,19 @@ export default function ChatMessage({ message, isLast, legalSources }: ChatMessa
     }
   }, [isLast, isUser, message.content, isTypingComplete]);
   
+  // Debug: Log legal sources
+  useEffect(() => {
+    if (!isUser && isLast) {
+      console.log('ChatMessage - Legal sources for message:', legalSources);
+      if (legalSources && legalSources.cases) {
+        console.log('ChatMessage - Has cases:', legalSources.cases.length);
+      }
+      if (legalSources && legalSources.bases) {
+        console.log('ChatMessage - Has bases:', legalSources.bases.length);
+      }
+    }
+  }, [legalSources, isUser, isLast]);
+  
   // Animation variants for the message container
   const messageVariants = {
     hidden: { opacity: 0, y: 20 },

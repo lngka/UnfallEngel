@@ -158,20 +158,27 @@ export function useChat({
         const assistantMessage = response.choices[0].message;
         
         // Check for legal sources in metadata (for RAG functionality)
-        if (response.metadata) {
+        if (response.metadata && response.metadata.legalSources) {
+          console.log('Found legalSources in response metadata:', response.metadata.legalSources);
+          setLegalSources(response.metadata.legalSources);
+        } else if (response.metadata) {
           console.log('Found metadata in response:', response.metadata);
-          setLegalSources(response.metadata.legalSources || response.metadata);
+          setLegalSources(response.metadata);
         } else if (response.citations && response.citations.length > 0) {
           console.log('Found citations in response:', response.citations);
           // Create legal sources from citations
-          setLegalSources({
+          const sources = {
             cases: response.citations.map((citation: string, index: number) => ({
               id: `citation-${index}`,
               title: citation,
               court: 'Web-Quelle'
             })),
             bases: []
-          });
+          };
+          console.log('Created legal sources from citations:', sources);
+          setLegalSources(sources);
+        } else {
+          console.log('No legal sources found in response');
         }
         
         if (assistantMessage && assistantMessage.content) {

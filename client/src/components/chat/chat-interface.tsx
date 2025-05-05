@@ -33,6 +33,11 @@ export default function ChatInterface({ chat, onCreateClaim, className = '' }: C
     scrollToBottom();
   }, [messages]);
 
+  // Debug: Log legal sources when they change
+  useEffect(() => {
+    console.log('ChatInterface - Current legal sources:', legalSources);
+  }, [legalSources]);
+
   const handleCreateClaim = () => {
     if (onCreateClaim && extractedData) {
       onCreateClaim(extractedData);
