@@ -151,7 +151,7 @@ export async function completeChatWithPerplexity(
       frequency_penalty: 1,
       // Enable search with enhanced settings for more sources
       search: true,
-      // Expand domain filter to include more legal sources
+      // Expand domain filter but stay within 10-domain limit of Perplexity API
       search_domain_filter: [
         "dejure.org", 
         "anwalt.de", 
@@ -159,14 +159,9 @@ export async function completeChatWithPerplexity(
         "bmj.de", 
         "gesetze-im-internet.de",
         "adac.de",
-        "bgb.de",
-        "advogarant.de",
         "rechtsanwalt.com",
-        "deutscher-anwaltverein.de",
-        "rak.de",
         "bfj.bund.de",
         "verkehrsportal.de",
-        "unfallhilfe.de",
         "anwaltauskunft.de"
       ],
       return_citations: true,
