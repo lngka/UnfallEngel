@@ -1,13 +1,90 @@
 import express, { type Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertClaimSchema } from "@shared/schema";
+import { insertClaimSchema, updateClaimSchema } from "@shared/schema";
 import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
 import { generateCaseId } from "../client/src/lib/utils";
 import { completeChatWithPerplexity } from "./perplexity";
+import { setupAuth, requireAuth } from "./auth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Setup auth middleware and routes
+  setupAuth(app);
+  
+  // User claims endpoints (protected)
+  app.get("/api/user/claims", requireAuth, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      
+      const claims = await storage.getClaimsByUserId(userId);
+      res.json(claims);
+    } catch (error) {
+      console.error("Error fetching user claims:", error);
+      res.status(500).json({ error: "Failed to fetch claims" });
+    }
+  });
+  
+  // Update claim endpoint
+  app.patch("/api/claims/:id", requireAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const claim = await storage.getClaim(id);
+      
+      if (!claim) {
+        return res.status(404).json({ error: "Claim not found" });
+      }
+      
+      // Check if user owns this claim
+      if (claim.userId !== req.user?.id) {
+        return res.status(403).json({ error: "Not authorized to update this claim" });
+      }
+      
+      // Validate update data
+      const validatedData = updateClaimSchema.partial().parse(req.body);
+      
+      // Update the claim
+      const updatedClaim = await storage.updateClaim(id, validatedData);
+      
+      res.json(updatedClaim);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        const validationError = fromZodError(error);
+        res.status(400).json({ error: validationError.message });
+      } else {
+        console.error("Error updating claim:", error);
+        res.status(500).json({ error: "Failed to update claim" });
+      }
+    }
+  });
+  
+  // Delete claim endpoint
+  app.delete("/api/claims/:id", requireAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const claim = await storage.getClaim(id);
+      
+      if (!claim) {
+        return res.status(404).json({ error: "Claim not found" });
+      }
+      
+      // Check if user owns this claim
+      if (claim.userId !== req.user?.id) {
+        return res.status(403).json({ error: "Not authorized to delete this claim" });
+      }
+      
+      // Delete the claim
+      await storage.deleteClaim(id);
+      
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting claim:", error);
+      res.status(500).json({ error: "Failed to delete claim" });
+    }
+  });
   // API routes
   app.post("/api/claims", async (req, res) => {
     try {
