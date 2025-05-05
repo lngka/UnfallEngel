@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import WizardStepper from "@/components/wizard/wizard-stepper";
 import WizardForm from "@/components/wizard/wizard-form";
@@ -6,11 +6,13 @@ import ChatInterface from "@/components/chat/chat-interface";
 import { evaluateClaim } from "@/lib/evaluation";
 import { Card, CardContent } from "@/components/ui/card";
 import { apiRequest } from "@/lib/queryClient";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
 import { useChat } from "@/hooks/use-chat";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Bot, ClipboardList, Sparkles } from "lucide-react";
+import { Bot, ClipboardList, Sparkles, LogIn } from "lucide-react";
 import { 
   AlertDialog,
   AlertDialogAction,
@@ -84,6 +86,41 @@ export default function ClaimWizard() {
   const [activeTab, setActiveTab] = useState<string>("form");
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [pendingExtractedData, setPendingExtractedData] = useState<Record<string, any> | null>(null);
+  const [showLoginPrompt, setShowLoginPrompt] = useState(false);
+  
+  // Check if user is authenticated
+  const { user } = useAuth();
+  
+  // Load saved claim data after login
+  useEffect(() => {
+    // If user just logged in and there's pending claim data
+    if (user && localStorage.getItem("pendingClaimData")) {
+      try {
+        // Get saved data
+        const savedData = JSON.parse(localStorage.getItem("pendingClaimData") || "{}");
+        
+        // Show toast notification
+        toast({
+          title: "Gespeicherte Daten gefunden",
+          description: "Wir haben Ihre zuvor eingegebenen Daten gefunden.",
+        });
+        
+        // Submit the data
+        if (activeTab === "form") {
+          setFormData(savedData);
+          submitMutation.mutate(savedData);
+        } else {
+          chatMutation.mutate(savedData);
+        }
+        
+        // Clear saved data
+        localStorage.removeItem("pendingClaimData");
+      } catch (error) {
+        console.error("Failed to load saved claim data:", error);
+        localStorage.removeItem("pendingClaimData");
+      }
+    }
+  }, [user]);
 
   // Regular form submission
   const submitMutation = useMutation({
@@ -238,13 +275,37 @@ export default function ClaimWizard() {
     }
   };
 
+  // Check authentication before submitting
   const handleSubmit = async (data: FormData) => {
     setFormData(data);
-    submitMutation.mutate(data);
+    
+    // If user is not logged in, show login prompt when trying to submit
+    if (!user) {
+      setShowLoginPrompt(true);
+      
+      // Store form data in localStorage for later retrieval
+      localStorage.setItem("pendingClaimData", JSON.stringify(data));
+    } else {
+      submitMutation.mutate(data);
+    }
   };
 
+  // Check authentication before creating claim from chat
   const handleCreateClaim = (extractedData: Record<string, any>) => {
-    chatMutation.mutate(extractedData);
+    // If user is not logged in, show login prompt when trying to submit
+    if (!user) {
+      setShowLoginPrompt(true);
+      
+      // Store extracted data in localStorage for later retrieval
+      localStorage.setItem("pendingClaimData", JSON.stringify(extractedData));
+    } else {
+      chatMutation.mutate(extractedData);
+    }
+  };
+  
+  // Redirect to login
+  const handleLoginRedirect = () => {
+    setLocation("/auth");
   };
 
   return (
@@ -326,6 +387,31 @@ export default function ClaimWizard() {
                 }}
               >
                 Zur Bewertung
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+        
+        {/* Login Prompt Dialog */}
+        <AlertDialog open={showLoginPrompt} onOpenChange={setShowLoginPrompt}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Anmeldung erforderlich</AlertDialogTitle>
+              <AlertDialogDescription>
+                Um Ihren Fall zu speichern und eine vollständige Bewertung zu erhalten, ist eine Anmeldung erforderlich.
+                Ihre Daten werden sicher gespeichert und bleiben vertraulich.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="flex flex-col sm:flex-row gap-2">
+              <AlertDialogCancel onClick={() => setShowLoginPrompt(false)}>
+                Abbrechen
+              </AlertDialogCancel>
+              <AlertDialogAction 
+                onClick={handleLoginRedirect}
+                className="flex items-center gap-2"
+              >
+                <LogIn className="h-4 w-4" />
+                Jetzt anmelden
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
